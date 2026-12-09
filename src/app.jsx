@@ -1565,6 +1565,55 @@ const maskHandle = (s) => {
 const feedPush = (ts, obj) => { try { db.ref('publicFeed/' + ts).set(obj); } catch (e) {} };
 const feedUpdate = (ts, obj) => { try { db.ref('publicFeed/' + ts).update(obj); } catch (e) {} };
 
+// ---- Shop funnel analytics (Dec 2026) ----
+// Counts how many browsers reach each buying step per day (UTC days). A browser
+// counts once per step per day, so the numbers read as people, not clicks.
+// Only +1 increments go to shopFunnel/{day}/{step} and shopSources/{day}/{source};
+// the database rules allow nothing else, and only admins can read them.
+// Every failure is silent: tracking never gets in a buyer's way.
+const FUNNEL_STEPS = [
+  ['visit', 'Visited the site'],
+  ['buy_click', 'Pressed a buy button'],
+  ['signin_wall', 'Was asked to sign in to buy'],
+  ['signup', 'Created an account'],
+  ['unverified', 'Tried to sign in before verifying email'],
+  ['signin', 'Signed in'],
+  ['checkout', 'Saw the checkout form'],
+  ['order', 'Placed an order'],
+];
+const funnelDay = (ts) => new Date(ts || Date.now()).toISOString().slice(0, 10);
+const funnelBump = (path) => { try { db.ref(path).transaction(v => (typeof v === 'number' ? v : 0) + 1).catch(() => {}); } catch (e) {} };
+function funnelSeen(day) { try { return JSON.parse(localStorage.getItem('cs2g_fn_' + day) || '{}') || {}; } catch (e) { return {}; } }
+function track(step) {
+  try {
+    if (!FUNNEL_STEPS.some(s => s[0] === step)) return false;
+    const day = funnelDay();
+    const seen = funnelSeen(day);
+    if (seen[step]) return false;
+    seen[step] = 1;
+    try { localStorage.setItem('cs2g_fn_' + day, JSON.stringify(seen)); } catch (e) {}
+    funnelBump('shopFunnel/' + day + '/' + step);
+    return true;
+  } catch (e) { return false; }
+}
+// Where a visit came from: ?utm_source= or ?src= on the link if present,
+// otherwise the referring site, otherwise "direct".
+function visitSource() {
+  try {
+    const q = new URLSearchParams(location.search);
+    let s = q.get('utm_source') || q.get('src') || '';
+    if (!s && document.referrer) {
+      const h = new URL(document.referrer).hostname.replace(/^www\./, '');
+      if (h && h !== location.hostname) s = h;
+    }
+    s = (s || 'direct').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    return s || 'direct';
+  } catch (e) { return 'direct'; }
+}
+function trackVisit() {
+  try { if (track('visit')) funnelBump('shopSources/' + funnelDay() + '/' + visitSource()); } catch (e) {}
+}
+
 function StatsBar({ avgDeliveryHrs }) {
   const stats = computeLiveStats();
   const deliveryLabel = avgDeliveryHrs != null && avgDeliveryHrs > 0
@@ -2456,7 +2505,7 @@ function AuthPanel({ onClose }) {
             db.ref('users/' + uid + '/joined').set(Date.now())
           ]).catch(() => {});
         }))
-      .then(() => { window.firebase.auth().signOut(); setBusy(false); setSuccess('Account created! Check your email (and spam folder) to verify, then sign in.'); })
+      .then(() => { track('signup'); window.firebase.auth().signOut(); setBusy(false); setSuccess('Account created! Check your email (and spam folder) to verify, then sign in.'); })
       .catch(e => {
         setBusy(false);
         if (e.code === 'auth/email-already-in-use') {
@@ -2474,13 +2523,14 @@ function AuthPanel({ onClose }) {
     window.firebase.auth().signInWithEmailAndPassword(email, password)
       .then(cred => {
         if (!cred.user.emailVerified) {
+          track('unverified');
           cred.user.sendEmailVerification().catch(() => {});
           window.firebase.auth().signOut();
           setBusy(false);
           setError('Email not verified yet. We sent a new verification link \u2014 check your inbox and spam folder.');
           return;
         }
-        setBusy(false); setSuccess('Signed in!'); setTimeout(onClose, 700);
+        track('signin'); setBusy(false); setSuccess('Signed in!'); setTimeout(onClose, 700);
       })
       .catch(e => { setBusy(false); setError(e.message); });
   };
@@ -2744,6 +2794,79 @@ function BuyGoldPanel({ user, tier, signIn, flashSale, lifetimeGold, hasPurchase
     </div>
   );
 }
+// Admin -> Funnel: the last 7 days of shopFunnel / shopSources.
+function FunnelAdmin() {
+  const days = React.useMemo(() => { const out = []; for (let i = 6; i >= 0; i--) out.push(funnelDay(Date.now() - i * DAY_MS)); return out; }, []);
+  const [data, setData] = useState(null);
+  const [srcs, setSrcs] = useState(null);
+  const [err, setErr] = useState(false);
+  const load = React.useCallback(() => {
+    setData(null); setSrcs(null); setErr(false);
+    db.ref('shopFunnel').orderByKey().startAt(days[0]).once('value').then(s => setData(s.val() || {})).catch(() => { setData({}); setErr(true); });
+    db.ref('shopSources').orderByKey().startAt(days[0]).once('value').then(s => setSrcs(s.val() || {})).catch(() => { setSrcs({}); setErr(true); });
+  }, [days]);
+  useEffect(() => { load(); }, [load]);
+  const val = (d, k) => Number(((data || {})[d] || {})[k]) || 0;
+  const total = k => days.reduce((a, d) => a + val(d, k), 0);
+  const visits = total('visit');
+  const pct = n => visits > 0 ? (n / visits * 100 < 10 ? (n / visits * 100).toFixed(1) : Math.round(n / visits * 100)) + '%' : '–';
+  const short = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const srcTotals = {};
+  Object.keys(srcs || {}).forEach(d => { if (d >= days[0]) Object.keys(srcs[d] || {}).forEach(k => { srcTotals[k] = (srcTotals[k] || 0) + (Number(srcs[d][k]) || 0); }); });
+  const srcList = Object.keys(srcTotals).map(k => [k, srcTotals[k]]).sort((a, b) => b[1] - a[1]);
+  const th = { textAlign: 'right', padding: '8px 10px', fontSize: 12, color: 'var(--muted)', fontWeight: 700, whiteSpace: 'nowrap', borderBottom: '1px solid var(--line)' };
+  const td = { textAlign: 'right', padding: '8px 10px', fontSize: 14, whiteSpace: 'nowrap', borderBottom: '1px solid var(--line2)' };
+  return (
+    <div style={{maxWidth:980,margin:'0 auto'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:10}}>
+        <h3 style={{margin:0}}>Buyer funnel, last 7 days</h3>
+        <button className="btn btn-ghost btn-sm" onClick={load}>Refresh</button>
+      </div>
+      <p className="msub" style={{marginBottom:14}}>People per day (each browser counts once per step per day). Days are UTC. Counting started Dec 9 2026.</p>
+      {err && <div className="alert err" style={{marginBottom:14}}>Couldn't read the numbers. The database rules for shopFunnel and shopSources probably haven't been added yet.</div>}
+      {data === null ? <p className="msub">Loading…</p> : (
+        <div className="card" style={{transform:'none',padding:0,overflowX:'auto',display:'block'}}>
+          <table style={{borderCollapse:'collapse',width:'100%',minWidth:720}}>
+            <thead><tr>
+              <th style={Object.assign({}, th, {textAlign:'left'})}>Step</th>
+              {days.map(d => <th key={d} style={th}>{short(d)}</th>)}
+              <th style={th}>7 days</th>
+              <th style={th}>% of visits</th>
+            </tr></thead>
+            <tbody>
+              {FUNNEL_STEPS.map(([k, label]) => (
+                <tr key={k}>
+                  <td style={Object.assign({}, td, {textAlign:'left',fontWeight:600})}>{label}</td>
+                  {days.map(d => <td key={d} style={td}>{val(d, k) ? fmt(val(d, k)) : '·'}</td>)}
+                  <td style={Object.assign({}, td, {fontWeight:800})}>{fmt(total(k))}</td>
+                  <td style={Object.assign({}, td, {color:'var(--muted)'})}>{k === 'visit' ? '' : pct(total(k))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <h3 style={{margin:'26px 0 10px'}}>Where visits came from, last 7 days</h3>
+      <p className="msub" style={{marginBottom:14}}>From the link's ?src= tag when there is one (for example cheapstandoff2gold.com/?src=youtube), otherwise the site the visitor came from.</p>
+      {srcs === null ? <p className="msub">Loading…</p> : srcList.length === 0 ? <p className="msub">No visits counted yet.</p> : (
+        <div className="card" style={{transform:'none',padding:0,display:'block',maxWidth:480}}>
+          <table style={{borderCollapse:'collapse',width:'100%'}}>
+            <tbody>
+              {srcList.map(([k, n]) => (
+                <tr key={k}>
+                  <td style={Object.assign({}, td, {textAlign:'left',fontWeight:600})}>{k}</td>
+                  <td style={Object.assign({}, td, {fontWeight:800})}>{fmt(n)}</td>
+                  <td style={Object.assign({}, td, {color:'var(--muted)'})}>{pct(n)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AdminPanel({ user, signIn, flashSale }) {
   const [authed, setAuthed] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -2883,10 +3006,11 @@ function AdminPanel({ user, signIn, flashSale }) {
         <button className={tab==='users'?'on':''} onClick={()=>setTab('users')}>Users ({users.length}){subsNeedingAttention>0?` · ${subsNeedingAttention} subs`:''}</button>
         <button className={tab==='flash'?'on':''} onClick={()=>setTab('flash')}>Flash Bonus</button>
         <button className={tab==='points'?'on':''} onClick={()=>setTab('points')}>Points</button>
+        <button className={tab==='funnel'?'on':''} onClick={()=>setTab('funnel')}>Funnel</button>
       </div>
-      <div className="field" style={{maxWidth:400,margin:'0 auto 20px'}}>
+      {tab !== 'funnel' && <div className="field" style={{maxWidth:400,margin:'0 auto 20px'}}>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={tab==='orders'?'Search orders by username/method…':'Search users by name/email/UID…'} />
-      </div>
+      </div>}
 
       {tab === 'orders' && (
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
@@ -2952,6 +3076,8 @@ function AdminPanel({ user, signIn, flashSale }) {
       )}
 
       {tab === 'points' && <PointsAdmin users={users} flashSale={flashSale} />}
+
+      {tab === 'funnel' && <FunnelAdmin />}
 
       {tab === 'flash' && (
         <div style={{maxWidth:480,margin:'0 auto'}}>
@@ -3216,6 +3342,7 @@ function PointsCheckout({ order, user, wallet, tier, flash, startMethod, onClose
     : order.kind === 'custom' ? fmt(order.basePts) + ' ' + L('pts_unit')
     : T.name + ' ' + (order.term === 'yearly' ? 'yearly' : 'monthly');
   const blockedOnce = order.kind === 'bundle' && order.item === 'recruit' && wallet.hasPurchased;
+  useEffect(() => { track(user ? 'checkout' : 'signin_wall'); }, [!!user]);
   const can = user && q && username.trim() && discord.trim() && (!isCard || gcCode.trim().length >= 8) && !blockedOnce && state !== 'sending';
 
   const submit = async () => {
@@ -3240,6 +3367,7 @@ function PointsCheckout({ order, user, wallet, tier, flash, startMethod, onClose
       ['Gift Card Code', isCard ? '||' + gcCode.trim() + '||' : null], ['Referral', rec.referral],
       ['Next step', 'Confirm the payment in Admin → Points to credit the wallet.'],
     ]);
+    if (saved || hook) track('order');
     setState(saved ? 'done' : (hook ? 'done' : 'error'));
   };
 
@@ -4412,13 +4540,14 @@ function App() {
   useEffect(() => {
     db.ref('deliveryStats/avgHrs').once('value', s => { const v = s.val(); if (v != null) setAvgDeliveryHrs(v); }).catch(()=>{});
   }, []);
+  useEffect(() => { trackVisit(); }, []);
   useEffect(() => { try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[A-Za-z0-9_-]{6,64}$/.test(r)) localStorage.setItem('cs2g_ref', r); } catch(e) {} }, []);
   const signIn = () => setAuthOpen(true);
   const buy = item => setCheckout(item);
   const pts = usePoints(user);
   const pcfg = usePointsConfig();
   const pTier = pts.wallet.tier || userTier;
-  const openPoints = o => setPointsOrder(o);
+  const openPoints = o => { track('buy_click'); setPointsOrder(o); };
   const goWallet = tab => { setWalletTab(tab || 'wallet'); setPage('dash'); setTimeout(() => window.scrollTo(0, 0), 10); };
   const go = (id) => { setPage('home'); setTimeout(() => document.getElementById(id)?.scrollIntoView({behavior:'smooth'}), 30); };
   return (
