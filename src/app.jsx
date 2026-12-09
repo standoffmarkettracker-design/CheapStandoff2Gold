@@ -1945,7 +1945,7 @@ function Checkout({ item, user, tier, go, onClose, lang }) {
             <h3>Order received</h3>
             <p className="msub" style={{marginTop:8}}>{L('done_p')}</p>
             <p className="msub" style={{marginTop:12}}>Want <b style={{color:'var(--gold)'}}>100 gold</b>? Refer a friend — you both get 100 G on their first order.</p>
-            {user ? <button className="btn btn-gold btn-sm" style={{marginTop:8}} onClick={()=>copyText('https://standoffmarkettracker-design.github.io/CheapStandoff2Gold/?ref=' + user.uid, 'refdone')}>{copied === 'refdone' ? 'Copied!' : 'Copy your referral link'}</button> : <p className="msub" style={{marginTop:4,fontSize:12}}>Sign in and grab your link from the Dashboard.</p>}
+            {user ? <button className="btn btn-gold btn-sm" style={{marginTop:8}} onClick={()=>copyText('https://cheapstandoff2gold.com/?ref=' + user.uid, 'refdone')}>{copied === 'refdone' ? 'Copied!' : 'Copy your referral link'}</button> : <p className="msub" style={{marginTop:4,fontSize:12}}>Sign in and grab your link from the Dashboard.</p>}
             <button className="btn btn-ghost btn-sm" onClick={onClose} style={{marginTop:10}}>Done</button>
           </div>
         ) : (
@@ -2368,8 +2368,8 @@ function Dashboard({ user, signIn, lifetimeGold, go, lang }) {
         <div className="eyebrow" style={{marginBottom:8}}>Refer a friend</div>
         <p className="sub" style={{marginBottom:10}}>Share your link — you and your friend each get <b style={{color:'var(--gold)'}}>100 gold</b> when they place their first order.</p>
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-          <input readOnly value={'https://standoffmarkettracker-design.github.io/CheapStandoff2Gold/?ref=' + user.uid} style={{flex:1,minWidth:200,fontSize:12}} onFocus={e=>e.target.select()} />
-          <button className="btn btn-ghost btn-sm" onClick={()=>{ navigator.clipboard.writeText('https://standoffmarkettracker-design.github.io/CheapStandoff2Gold/?ref=' + user.uid).catch(()=>{}); }}>Copy link</button>
+          <input readOnly value={'https://cheapstandoff2gold.com/?ref=' + user.uid} style={{flex:1,minWidth:200,fontSize:12}} onFocus={e=>e.target.select()} />
+          <button className="btn btn-ghost btn-sm" onClick={()=>{ navigator.clipboard.writeText('https://cheapstandoff2gold.com/?ref=' + user.uid).catch(()=>{}); }}>Copy link</button>
         </div>
       </div>
 
@@ -3649,7 +3649,7 @@ function EarnTab({ user, wallet, data, cfg, legacyUser, lang }) {
   const doneTask = id => !!(data && data.tasks && data.tasks[id]);
   const videoDone = !!(data && data.video && data.video[wk]);
   const watchCount = Object.keys((legacyUser && legacyUser.flipWatchlist) || {}).length;
-  const refLink = 'https://standoffmarkettracker-design.github.io/CheapStandoff2Gold/?ref=' + user.uid;
+  const refLink = 'https://cheapstandoff2gold.com/?ref=' + user.uid;
   const say = (k, v) => setMsg(m => Object.assign({}, m, { [k]: v }));
   const write = async (key, path, value, failKey) => {
     setBusy(key); say(key, '');
