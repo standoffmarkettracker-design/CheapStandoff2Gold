@@ -4469,7 +4469,7 @@ function App() {
             </div>
           </div></div>
           <StatsBar avgDeliveryHrs={avgDeliveryHrs} />
-          <LiveOrders lang={lang} />
+          {/* Live orders feed hidden for now (Dec 2026). Orders still write to publicFeed; restore by putting back: <LiveOrders lang={lang} /> */}
           <PointsHow lang={lang} />
           <PointsBundles lang={lang} wallet={pts.wallet} tier={pTier} flash={flashSale} method={payMethod} setMethod={setPayMethod} open={openPoints} />
           <section id="buy-custom" style={{paddingTop:0}}>
