@@ -1582,7 +1582,10 @@ const FUNNEL_STEPS = [
   ['order', 'Placed an order'],
 ];
 const funnelDay = (ts) => new Date(ts || Date.now()).toISOString().slice(0, 10);
-const funnelBump = (path) => { try { db.ref(path).transaction(v => (typeof v === 'number' ? v : 0) + 1).catch(() => {}); } catch (e) {} };
+// ServerValue.increment adds 1 on the server without reading the current value first,
+// so it works even though visitors aren't allowed to read the counts (a transaction
+// would need that read and would get stuck at 1 after the first visit each day).
+const funnelBump = (path) => { try { db.ref(path).set(window.firebase.database.ServerValue.increment(1)).catch(() => {}); } catch (e) {} };
 function funnelSeen(day) { try { return JSON.parse(localStorage.getItem('cs2g_fn_' + day) || '{}') || {}; } catch (e) { return {}; } }
 function track(step) {
   try {
