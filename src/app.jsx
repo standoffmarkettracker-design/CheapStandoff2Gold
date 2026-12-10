@@ -1774,7 +1774,7 @@ async function submitOrder(order) {
   let key = null;
   try {
     const rec = { ...order }; delete rec['Gift Card Code'];
-    const ref = await db.ref('goldOrders').push({ ...rec, createdAt: Date.now(), status:'awaiting_listing' });
+    const ref = await db.ref('goldOrders').push({ ...rec, createdAt: Date.now(), status: order.Type === 'Sell Gold Request' ? 'pending' : 'awaiting_listing' });
     key = ref.key;
   } catch(e) { console.warn('db write skipped', e); }
   return { ok: webhookOk, key };
@@ -2074,6 +2074,89 @@ function Checkout({ item, user, tier, go, onClose, lang }) {
     </div>
   );
 }
+// Sell flow: the seller tells us how to pay THEM. Nothing here asks the seller to pay,
+// and none of the shop's own payment handles are shown. Before Dec 2026 the
+// "Request payout" button opened the buyer Checkout by mistake.
+const PAYOUT_METHODS = [
+  { id:'cashapp', label:'Cash App', field:'Your Cash App $cashtag', ph:'$yourcashtag' },
+  { id:'venmo',   label:'Venmo',    field:'Your Venmo username',    ph:'@your-venmo' },
+  { id:'paypal',  label:'PayPal',   field:'Your PayPal email',      ph:'you@example.com' },
+  { id:'crypto',  label:'Crypto',   field:'Coin, network and wallet address', ph:'e.g. USDT TRC-20: T...' },
+];
+function SellRequest({ item, user, onClose, lang }) {
+  const [method, setMethod] = useState('cashapp');
+  const [payTo, setPayTo] = useState('');
+  const [username, setUsername] = useState(user ? (user.displayName || '') : '');
+  const [discord, setDiscord] = useState('');
+  const [state, setState] = useState('form');
+  const M = PAYOUT_METHODS.find(m => m.id === method) || PAYOUT_METHODS[0];
+  const payout = Number(item.price) || 0;
+  const can = payTo.trim().length >= 3 && username.trim() && discord.trim() && state !== 'sending';
+  const submit = async () => {
+    if (!can) return;
+    setState('sending');
+    const order = {
+      Type: 'Sell Gold Request', Item: item.label, Gold: fmt(item.gold || 0) + ' G',
+      'Pay the seller': '$' + payout.toFixed(2), 'Payout via': M.label, 'Payout to': payTo.trim(),
+      Username: username.trim(), Discord: discord.trim(), Account: user ? (user.email || user.uid) : 'guest',
+      'Next step': 'DM the seller on Discord with how to send the gold. Pay out only after it arrives.',
+    };
+    const res = await submitOrder(order);
+    try {
+      if (user) db.ref('goldPurchases/' + user.uid + '/' + Date.now()).set({
+        uid: user.uid, username: username.trim(), discord: discord.trim(), type: 'Sell Gold Request', status: 'pending',
+        label: item.label, price: payout, gold: item.gold || 0, payoutMethod: method, payoutTo: payTo.trim(),
+        createdAt: new Date().toISOString()
+      });
+    } catch (e) {}
+    setState(res.ok ? 'done' : 'error');
+  };
+  const lab = {fontSize:13,color:'var(--muted)',fontWeight:600,display:'block',marginBottom:6};
+  return (
+    <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <button className="xbtn" onClick={onClose} aria-label="Close">×</button>
+        <OrderProgress step={state === 'done' ? 2 : 1} steps={['prog_details','prog_sent']} busy={state === 'sending'} lang={lang} />
+        {state === 'done' ? (
+          <div className="oksplash">
+            <div className="big">✓</div>
+            <h3>Payout request sent</h3>
+            <p className="msub" style={{marginTop:8}}>We'll message you on Discord (<b>{discord.trim()}</b>) with how to send the gold. Once it arrives we pay <b>${payout.toFixed(2)}</b> to your {M.label}.</p>
+            <button className="btn btn-ghost btn-sm" onClick={onClose} style={{marginTop:12}}>Done</button>
+          </div>
+        ) : (
+          <div>
+            <h3>Request your payout</h3>
+            <p className="msub">Tell us where to send your money. You don't pay anything here.</p>
+            <div className="ordersum"><span>Selling {fmt(item.gold || 0)} gold</span><b>You get ${payout.toFixed(2)}</b></div>
+
+            <label style={Object.assign({}, lab, {marginTop:8})}>How do you want to be paid?</label>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginBottom:16}}>
+              {PAYOUT_METHODS.map(m => (
+                <div key={m.id} onClick={()=>{ setMethod(m.id); setPayTo(''); }} style={{padding:'11px 4px',border:'1px solid '+(method===m.id?'var(--gold)':'var(--line)'),borderRadius:8,background:method===m.id?'var(--gold-dim)':'transparent',color:method===m.id?'var(--ink)':'var(--muted)',fontSize:12,fontWeight:600,cursor:'pointer',textAlign:'center'}}>{m.label}</div>
+              ))}
+            </div>
+
+            <label style={lab}>{M.field}</label>
+            <input value={payTo} onChange={e=>setPayTo(e.target.value)} placeholder={M.ph} style={{marginBottom:14}} />
+
+            <label style={lab}>Your in-game username</label>
+            <input value={username} onChange={e=>setUsername(e.target.value)} placeholder="e.g. CamelS2" style={{marginBottom:14}} />
+
+            <label style={lab}>Your Discord username</label>
+            <input value={discord} onChange={e=>setDiscord(e.target.value)} placeholder="e.g. camel5961" style={{marginBottom:14}} />
+
+            <button className="btn btn-gold" style={{width:'100%'}} disabled={!can} onClick={submit}>
+              {state==='sending' ? 'Sending…' : 'Send payout request'}
+            </button>
+            {state==='error' && <div className="alert err">The request could not be sent. DM <b>camel5961</b> on Discord and we will sort it out directly.</div>}
+            <p className="msub" style={{marginTop:14, marginBottom:0}}>Our team messages you on Discord with how to send the gold. You're paid as soon as it arrives.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 function Packs({ buy, lang, tier, go }) {
   return (
     <section id="packs">
@@ -2202,7 +2285,7 @@ function Sell({ sell, lang }) {
             <input type="number" min="100" step="100" value={amt} onChange={e=>setAmt(Math.max(0, parseInt(e.target.value)||0))} />
           </div>
           <div className="quote">Your payout: <b>${payout}</b> <span style={{color:'var(--muted)'}}>at ${rate.toFixed(4)}/gold flat rate</span></div>
-          <button className="btn btn-gold" style={{width:'100%',marginTop:16}} disabled={amt<100} onClick={() => sell({ type:'Sell Gold Request', label:`Selling ${fmt(amt)} gold @ $${rate.toFixed(4)}`, price: parseFloat(payout) })}>Request payout</button>
+          <button className="btn btn-gold" style={{width:'100%',marginTop:16}} disabled={amt<100} onClick={() => sell({ type:'Sell Gold Request', gold: amt, rate, label:`Selling ${fmt(amt)} gold @ $${rate.toFixed(4)}`, price: parseFloat(payout) })}>Request payout</button>
         </div>
       </div>
     </section>
@@ -4506,6 +4589,7 @@ function App() {
   const [page, setPage] = useState('home');
   const [menuOpen, setMenuOpen] = useState(false);
   const [checkout, setCheckout] = useState(null);
+  const [sellReq, setSellReq] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [userTier, setUserTier] = useState(null);
@@ -4612,7 +4696,7 @@ function App() {
           </section>
           <PointsSubs lang={lang} wallet={pts.wallet} method={payMethod} setMethod={setPayMethod} open={openPoints} />
           <EarnTeaser lang={lang} goWallet={goWallet} />
-          <Sell sell={buy} lang={lang} />
+          <Sell sell={setSellReq} lang={lang} />
           <FAQ lang={lang} />
         </main>
       ) : page === 'buy' ? (
@@ -4633,6 +4717,7 @@ function App() {
 
       <div className="mcta"><button className="btn btn-gold" onClick={()=>go('packs')}>{t(lang,'hero_cta1')}</button></div>
       {checkout && <Checkout item={checkout} user={user} tier={userTier} go={go} onClose={()=>setCheckout(null)} lang={lang} />}
+      {sellReq && <SellRequest item={sellReq} user={user} onClose={()=>setSellReq(null)} lang={lang} />}
       {pointsOrder && <PointsCheckout order={pointsOrder} user={user} wallet={pts.wallet} tier={pTier} flash={flashSale} startMethod={payMethod} onClose={()=>setPointsOrder(null)} onWallet={()=>goWallet('wallet')} signIn={signIn} lang={lang} />}
       {authOpen && <AuthPanel onClose={()=>setAuthOpen(false)} />}
     </div>
