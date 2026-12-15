@@ -1786,6 +1786,8 @@ async function submitOrder(order) {
   let key = null;
   try {
     const rec = { ...order }; delete rec['Gift Card Code'];
+    const cu = auth.currentUser;   // the database only accepts orders from signed-in accounts, tagged with their uid
+    if (cu) rec.uid = cu.uid;
     const ref = await db.ref('goldOrders').push({ ...rec, createdAt: Date.now(), status: order.Type === 'Sell Gold Request' ? 'pending' : 'awaiting_listing' });
     key = ref.key;
   } catch(e) { console.warn('db write skipped', e); }
@@ -3010,6 +3012,21 @@ function AdminPanel({ user, signIn, flashSale }) {
   });
 
   const flash = (type, text) => { setMsg({ type, text }); setTimeout(()=>setMsg(null), 2500); };
+  const scrubCodes = async () => {
+    if (!window.confirm('Delete the full gift card codes saved on old orders? The last 4 characters stay.')) return;
+    const upd = {};
+    orders.filter(o => o.gcCode).forEach(o => {
+      upd['goldPurchases/' + o.uid + '/' + o.ts + '/gcCode'] = null;
+      upd['goldPurchases/' + o.uid + '/' + o.ts + '/gcLast4'] = o.gcLast4 || gcTail(o.gcCode);
+    });
+    try {
+      const go = (await db.ref('goldOrders').once('value')).val() || {};
+      Object.keys(go).forEach(k => { if (go[k] && go[k]['Gift Card Code']) upd['goldOrders/' + k + '/Gift Card Code'] = null; });
+      await db.ref().update(upd);
+      flash('ok', 'Removed ' + Object.keys(upd).filter(k => !k.endsWith('gcLast4')).length + ' saved codes');
+      loadOrders();
+    } catch (e) { flash('err', 'Failed: ' + (e.message || e)); }
+  };
   const markComplete = (o) => {
     const completedAt = Date.now();
     db.ref('goldPurchases/' + o.uid + '/' + o.ts + '/status').set('complete');
@@ -3112,6 +3129,13 @@ function AdminPanel({ user, signIn, flashSale }) {
 
       {tab === 'orders' && (
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
+          {orders.some(o => o.gcCode) && (
+            <div className="card" style={{transform:'none',borderColor:'var(--gold)'}}>
+              <b>{orders.filter(o => o.gcCode).length} older orders still have a full gift card code saved.</b>
+              <div className="sub" style={{marginBottom:8}}>New orders only keep the last 4 characters. This keeps the last 4 on the old ones too and deletes the rest (the full codes are still in Discord).</div>
+              <button className="btn btn-gold btn-sm" onClick={scrubCodes}>Remove full codes</button>
+            </div>
+          )}
           {fOrders.length === 0 && <p className="msub" style={{textAlign:'center'}}>No orders yet.</p>}
           {fOrders.map(o => (
             <div key={o.uid+o.ts} className="card" style={{transform:'none',flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
