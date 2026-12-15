@@ -254,6 +254,8 @@ const I18N_PTS = {
 "how2_p": "Points sit in your wallet until you need them. 1 point is always 1 gold.",
 "how3_h": "Exchange for gold",
 "how3_p": "List a G22 \"Flock\" for the amount we show you and our team buys it out, usually within 3 hours.",
+"flow_ex": "Example: the listing price for a Scout bundle",
+"flow_note": "The price is different on every order, so we never buy the wrong listing.",
 "b_eyebrow": "Point bundles",
 "b_h2a": "More gold",
 "b_h2b": "per dollar",
@@ -473,6 +475,8 @@ const I18N_PTS = {
 "how2_p": "Очки лежат в кошельке, пока не понадобятся. 1 очко всегда равно 1 золоту.",
 "how3_h": "Обменяйте на золото",
 "how3_p": "Выставьте G22 «Flock» за указанную сумму, и наша команда выкупит лот, обычно в течение 3 часов.",
+"flow_ex": "Пример: цена лота для набора Scout",
+"flow_note": "Цена у каждого заказа своя, поэтому мы никогда не купим чужой лот.",
 "b_eyebrow": "Наборы очков",
 "b_h2a": "Больше золота",
 "b_h2b": "за каждый доллар",
@@ -692,6 +696,8 @@ const I18N_PTS = {
 "how2_p": "Os pontos ficam na carteira até você precisar. 1 ponto é sempre 1 de ouro.",
 "how3_h": "Troque por ouro",
 "how3_p": "Anuncie uma G22 \"Flock\" pelo valor que mostramos e nossa equipe compra, geralmente em até 3 horas.",
+"flow_ex": "Exemplo: o preço do anúncio para um pacote Scout",
+"flow_note": "O preço é diferente em cada pedido, então nunca compramos o anúncio errado.",
 "b_eyebrow": "Pacotes de pontos",
 "b_h2a": "Mais ouro",
 "b_h2b": "por dólar",
@@ -911,6 +917,8 @@ const I18N_PTS = {
 "how2_p": "Poin tersimpan di dompet sampai kamu butuh. 1 poin selalu sama dengan 1 gold.",
 "how3_h": "Tukar jadi gold",
 "how3_p": "Jual G22 \"Flock\" seharga yang kami tunjukkan, lalu tim kami membelinya, biasanya dalam 3 jam.",
+"flow_ex": "Contoh: harga listing untuk paket Scout",
+"flow_note": "Harganya beda di setiap pesanan, jadi kami tidak pernah membeli listing yang salah.",
 "b_eyebrow": "Bundel poin",
 "b_h2a": "Lebih banyak gold",
 "b_h2b": "per dolar",
@@ -1130,6 +1138,8 @@ const I18N_PTS = {
 "how2_p": "Puanlar ihtiyaç duyana kadar cüzdanında durur. 1 puan her zaman 1 altındır.",
 "how3_h": "Altına çevir",
 "how3_p": "Gösterdiğimiz tutara bir G22 \"Flock\" ilanı aç, ekibimiz genellikle 3 saat içinde satın alsın.",
+"flow_ex": "Örnek: Scout paketi için ilan fiyatı",
+"flow_note": "Her siparişin fiyatı farklıdır, bu yüzden asla yanlış ilanı satın almayız.",
 "b_eyebrow": "Puan paketleri",
 "b_h2a": "Dolar başına",
 "b_h2b": "daha fazla altın",
@@ -1349,6 +1359,8 @@ const I18N_PTS = {
 "how2_p": "تبقى النقاط في محفظتك حتى تحتاجها. النقطة الواحدة تساوي دائمًا ذهبة واحدة.",
 "how3_h": "استبدلها بالذهب",
 "how3_p": "اعرض G22 \"Flock\" بالمبلغ الذي نحدده، وسيشتريها فريقنا عادة خلال 3 ساعات.",
+"flow_ex": "مثال: سعر العرض لباقة Scout",
+"flow_note": "السعر مختلف في كل طلب، لذلك لا نشتري العرض الخطأ أبدًا.",
 "b_eyebrow": "حزم النقاط",
 "b_h2a": "ذهب أكثر",
 "b_h2b": "لكل دولار",
@@ -1627,15 +1639,15 @@ function StatsBar({ avgDeliveryHrs }) {
       <div className="wrap">
         <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:14,background:'var(--bg2)',border:'1px solid var(--line)',borderRadius:10,padding:'18px 10px'}}>
           <div style={{textAlign:'center'}}>
-            <div style={{fontFamily:'Figtree',fontWeight:700,fontSize:'clamp(20px,4vw,30px)',color:'var(--gold)'}}>{fmt(stats.gold)}</div>
+            <div style={{fontFamily:'Oswald',fontWeight:700,fontSize:'clamp(20px,4vw,30px)',color:'var(--gold)'}}>{fmt(stats.gold)}</div>
             <div style={{fontSize:11,color:'var(--muted)',marginTop:2,textTransform:'uppercase',letterSpacing:'.06em'}}>Gold delivered</div>
           </div>
           <div style={{textAlign:'center',borderLeft:'1px solid var(--line)',borderRight:'1px solid var(--line)'}}>
-            <div style={{fontFamily:'Figtree',fontWeight:700,fontSize:'clamp(20px,4vw,30px)',color:'var(--gold)'}}>{fmt(stats.orders)}</div>
+            <div style={{fontFamily:'Oswald',fontWeight:700,fontSize:'clamp(20px,4vw,30px)',color:'var(--gold)'}}>{fmt(stats.orders)}</div>
             <div style={{fontSize:11,color:'var(--muted)',marginTop:2,textTransform:'uppercase',letterSpacing:'.06em'}}>Orders fulfilled</div>
           </div>
           <div style={{textAlign:'center'}}>
-            <div style={{fontFamily:'Figtree',fontWeight:700,fontSize:'clamp(20px,4vw,30px)',color:'var(--green)'}}>{deliveryLabel}</div>
+            <div style={{fontFamily:'Oswald',fontWeight:700,fontSize:'clamp(20px,4vw,30px)',color:'var(--green)'}}>{deliveryLabel}</div>
             <div style={{fontSize:11,color:'var(--muted)',marginTop:2,textTransform:'uppercase',letterSpacing:'.06em'}}>Avg delivery time</div>
           </div>
         </div>
@@ -1698,7 +1710,7 @@ function LiveOrders({ lang }) {
             const done = o.status === 'filled';
             return (
               <div key={o.ts} style={{display:'flex',alignItems:'center',gap:13,padding:'12px 18px',borderBottom:'1px solid var(--line2)'}}>
-                <div style={{width:36,height:36,flex:'none',borderRadius:'50%',background:done?'var(--gold-dim)':'#FDF0E7',color:done?'var(--gold-hot)':'#C2621C',display:'grid',placeItems:'center',fontWeight:800,fontSize:14}}>
+                <div style={{width:36,height:36,flex:'none',borderRadius:'50%',background:done?'var(--gold-dim)':'rgba(240,140,60,.14)',color:done?'var(--gold-hot)':'#f0a060',display:'grid',placeItems:'center',fontWeight:800,fontSize:14}}>
                   {(o.handle || '?').charAt(0).toUpperCase()}
                 </div>
                 <div style={{flex:1,minWidth:0}}>
@@ -1820,7 +1832,7 @@ function OrderProgress({ step, steps, accent, busy, lang }) {
           </div>
         ))}
       </div>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,fontFamily:'Figtree',fontWeight:600,fontSize:11,letterSpacing:'.06em',textTransform:'uppercase'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,fontFamily:'Oswald',fontWeight:600,fontSize:11,letterSpacing:'.06em',textTransform:'uppercase'}}>
         <span style={{color:'var(--ink)'}}>{L(steps[cur - 1])}</span>
         <span style={{color:'var(--muted)',whiteSpace:'nowrap'}}>{L('prog_step')} {cur} {L('prog_of')} {total}</span>
       </div>
@@ -1892,7 +1904,7 @@ function FlockStep({ listPrice, listNote, accent, heading, submitLabel, onSubmit
         <div style={{background:'var(--gold-dim)',border:'1px solid rgba(201,138,18,.35)',borderRadius:8,padding:'10px 14px',marginBottom:12}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
             <span style={{fontSize:13,color:'var(--muted)',fontWeight:600}}>{L('flock_list_label')}</span>
-            <b style={{fontFamily:'Figtree',fontSize:18,color:'var(--gold)',whiteSpace:'nowrap'}}>{fmtG(listPrice)} G</b>
+            <b style={{fontFamily:'Oswald',fontSize:18,color:'var(--gold)',whiteSpace:'nowrap'}}>{fmtG(listPrice)} G</b>
           </div>
           {listNote && <div style={{fontSize:11,color:'var(--muted)',marginTop:6}}>{L(listNote)}</div>}
         </div>
@@ -2020,7 +2032,7 @@ function Checkout({ item, user, tier, go, onClose, lang }) {
             {isDirect && (
               <div>
                 <label style={{fontSize:13,color:'var(--muted)',fontWeight:600,display:'block',marginBottom:6}}>Send ${effPrice.toFixed(2)} to</label>
-                <div onClick={()=>copyText(PAYMENT_HANDLES[method],'handle')} style={{background:'rgba(20,23,26,.10)',border:'1px solid var(--line)',borderRadius:8,padding:'12px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer',marginBottom:14}}>
+                <div onClick={()=>copyText(PAYMENT_HANDLES[method],'handle')} style={{background:'rgba(255,255,255,.05)',border:'1px solid var(--line)',borderRadius:8,padding:'12px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer',marginBottom:14}}>
                   <span style={{fontFamily:'monospace',fontSize:16,fontWeight:600}}>{PAYMENT_HANDLES[method]}</span>
                   <span style={{fontSize:11,color:copied==='handle'?'var(--green)':'var(--muted)'}}>{copied==='handle'?'Copied!':'tap to copy'}</span>
                 </div>
@@ -2036,7 +2048,7 @@ function Checkout({ item, user, tier, go, onClose, lang }) {
                 <label style={{fontSize:13,color:'var(--muted)',fontWeight:600,display:'block',marginBottom:6}}>Send the equivalent of <b style={{color:'var(--gold)'}}>${effPrice.toFixed(2)}</b> to any wallet (tap to copy)</label>
                 <div style={{display:'flex',flexDirection:'column',gap:8}}>
                   {CRYPTO_WALLETS.map(w => (
-                    <div key={w.name} onClick={()=>copyText(w.addr,w.symbol)} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:'rgba(20,23,26,.03)',border:'1px solid var(--line)',borderRadius:8,cursor:'pointer'}}>
+                    <div key={w.name} onClick={()=>copyText(w.addr,w.symbol)} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:'rgba(255,255,255,.02)',border:'1px solid var(--line)',borderRadius:8,cursor:'pointer'}}>
                       <div style={{width:32,height:32,borderRadius:'50%',background:w.color+'22',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:700,color:w.color,flexShrink:0}}>{w.symbol}</div>
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{fontSize:13,fontWeight:600}}>{w.name} {w.note && <span style={{fontSize:10,color:'var(--muted)'}}>({w.note})</span>}</div>
@@ -2513,7 +2525,7 @@ function Dashboard({ user, signIn, lifetimeGold, go, lang }) {
           <div className="eyebrow" style={{marginBottom:12}}>How daily claims work</div>
           {[['Click Claim','Opens the claim form for your tier\'s daily amount.'],['Confirm your details','Your in-game username and Discord, so we can reach you.'],['List a G22 "Flock"','We then show you an exact amount — list one for it, and send the pattern number and a screenshot.'],['Gold arrives','We buy out your listing within 3 hours — larger amounts can take longer — and mark the claim complete.']].map((step,i) => (
             <div key={i} style={{display:'flex',gap:12,marginBottom:i<3?12:0,alignItems:'flex-start'}}>
-              <div style={{width:20,height:20,borderRadius:5,background:'rgba(20,23,26,.04)',border:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--muted)',fontSize:11,fontWeight:700,flexShrink:0,marginTop:2}}>{i+1}</div>
+              <div style={{width:20,height:20,borderRadius:5,background:'rgba(255,255,255,.03)',border:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--muted)',fontSize:11,fontWeight:700,flexShrink:0,marginTop:2}}>{i+1}</div>
               <div><div style={{fontWeight:600,fontSize:13,marginBottom:2}}>{step[0]}</div><div style={{color:'var(--muted)',fontSize:12,lineHeight:1.5}}>{step[1]}</div></div>
             </div>
           ))}
@@ -2522,17 +2534,17 @@ function Dashboard({ user, signIn, lifetimeGold, go, lang }) {
 
       <div className="card" style={{transform:'none',marginTop:22}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:8}}>
-          <div style={{fontWeight:700,fontFamily:'Figtree',fontSize:18}}>Loyalty {loyaltyUnlocked && <span style={{color:'var(--green)',fontSize:13}}>· 5% OFF UNLOCKED</span>}</div>
+          <div style={{fontWeight:700,fontFamily:'Oswald',fontSize:18}}>Loyalty {loyaltyUnlocked && <span style={{color:'var(--green)',fontSize:13}}>· 5% OFF UNLOCKED</span>}</div>
           <div className="sub" style={{marginBottom:0}}>{fmt(lg)} / {fmt(LOYALTY_THRESHOLD)} G lifetime</div>
         </div>
-        <div style={{background:'rgba(20,23,26,.10)',borderRadius:20,height:12,overflow:'hidden'}}>
+        <div style={{background:'rgba(255,255,255,.05)',borderRadius:20,height:12,overflow:'hidden'}}>
           <div style={{width:loyaltyPct+'%',height:'100%',background:loyaltyUnlocked?'var(--green)':'linear-gradient(90deg,var(--gold-hot),var(--gold))',transition:'width .4s'}}></div>
         </div>
         <p className="msub" style={{marginTop:8,marginBottom:0}}>{loyaltyUnlocked ? 'You have unlocked a permanent 5% discount on all gold purchases. Thank you!' : `Buy ${fmt(LOYALTY_THRESHOLD - lg)} more lifetime gold to unlock a permanent 5% discount.`}</p>
       </div>
 
       <div style={{marginTop:22}}>
-        <h3 style={{fontFamily:'Figtree',fontSize:20,marginBottom:12}}>Order &amp; claim history</h3>
+        <h3 style={{fontFamily:'Oswald',fontSize:20,marginBottom:12}}>Order &amp; claim history</h3>
         {(() => {
           const combined = [
             ...orders.map(o => ({ kind:'order', key:'o'+o.ts, createdAt:o.createdAt, status:o.status,
@@ -2552,7 +2564,7 @@ function Dashboard({ user, signIn, lifetimeGold, go, lang }) {
                     <div style={{fontWeight:600}}>{h.title}</div>
                     <div className="sub" style={{marginBottom:0}}>{h.sub} · {h.createdAt ? new Date(h.createdAt).toLocaleDateString() : ''}</div>
                   </div>
-                  <div style={{fontWeight:700,fontSize:13,color:statusColor(h.status),textTransform:'uppercase',fontFamily:'Figtree',letterSpacing:'.05em'}}>
+                  <div style={{fontWeight:700,fontSize:13,color:statusColor(h.status),textTransform:'uppercase',fontFamily:'Oswald',letterSpacing:'.05em'}}>
                     {h.status === 'complete' || h.status === 'delivered' ? '✓ Delivered' : h.status === 'failed' ? '✕ Failed' : h.status === 'awaiting_listing' ? 'Awaiting listing' : (h.status || 'pending')}
                   </div>
                 </div>
@@ -2658,7 +2670,7 @@ function AuthPanel({ onClose }) {
           <button type="button" onClick={handleReset} style={{background:'none',border:'none',color:'var(--muted)',fontSize:12,cursor:'pointer',padding:0,marginBottom:14,textDecoration:'underline'}}>Forgot password?</button>
         )}
         {error && <div className="alert err">{error}</div>}
-        {success && <div className="alert" style={{borderColor:'var(--green)',color:'var(--green)',background:'rgba(14,138,80,.08)'}}>{success}</div>}
+        {success && <div className="alert" style={{borderColor:'var(--green)',color:'var(--green)',background:'rgba(98,207,140,.1)'}}>{success}</div>}
         <button className="btn btn-gold" style={{width:'100%',marginTop:8}} disabled={busy} onClick={mode==='signup'?handleSignUp:handleLogin}>
           {busy ? 'Working\u2026' : (mode === 'signup' ? 'Create account' : 'Sign in')}
         </button>
@@ -2773,7 +2785,7 @@ function BuyGoldPanel({ user, tier, signIn, flashSale, lifetimeGold, hasPurchase
   return (
     <div style={{maxWidth:560,margin:'0 auto',position:'relative'}}>
       {!user && (
-        <div style={{position:'absolute',inset:0,zIndex:10,borderRadius:12,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(244,246,245,.9)',backdropFilter:'blur(4px)'}}>
+        <div style={{position:'absolute',inset:0,zIndex:10,borderRadius:12,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'rgba(22,24,29,.9)',backdropFilter:'blur(4px)'}}>
                     <div style={{fontSize:17,fontWeight:700,marginBottom:6}}>Sign in to buy gold</div>
           <div className="msub" style={{textAlign:'center',padding:'0 32px',marginBottom:16}}>Create a free account to get started.</div>
           <button className="btn btn-gold" onClick={signIn}>Sign in / Create account</button>
@@ -2811,7 +2823,7 @@ function BuyGoldPanel({ user, tier, signIn, flashSale, lifetimeGold, hasPurchase
         {isDirect && (
           <div>
             <label style={{fontSize:13,color:'var(--muted)',fontWeight:600,display:'block',marginBottom:6}}>Send payment to</label>
-            <div onClick={()=>copyText(HANDLES[method],'handle')} style={{background:'rgba(20,23,26,.10)',border:'1px solid var(--line)',borderRadius:8,padding:'12px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer',marginBottom:14}}>
+            <div onClick={()=>copyText(HANDLES[method],'handle')} style={{background:'rgba(255,255,255,.05)',border:'1px solid var(--line)',borderRadius:8,padding:'12px 14px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer',marginBottom:14}}>
               <span style={{fontFamily:'monospace',fontSize:16,fontWeight:600}}>{HANDLES[method]}</span>
               <span style={{fontSize:11,color:copied==='handle'?'var(--green)':'var(--muted)'}}>{copied==='handle'?'Copied!':'tap to copy'}</span>
             </div>
@@ -2827,7 +2839,7 @@ function BuyGoldPanel({ user, tier, signIn, flashSale, lifetimeGold, hasPurchase
             <label style={{fontSize:13,color:'var(--muted)',fontWeight:600,display:'block',marginBottom:6}}>Send the equivalent of <b style={{color:'var(--gold)'}}>${cost}</b> to any wallet (tap to copy)</label>
             <div style={{display:'flex',flexDirection:'column',gap:8}}>
               {CRYPTO.map(w => (
-                <div key={w.name} onClick={()=>copyText(w.addr,w.symbol)} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:'rgba(20,23,26,.03)',border:'1px solid var(--line)',borderRadius:8,cursor:'pointer'}}>
+                <div key={w.name} onClick={()=>copyText(w.addr,w.symbol)} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:'rgba(255,255,255,.02)',border:'1px solid var(--line)',borderRadius:8,cursor:'pointer'}}>
                   <div style={{width:32,height:32,borderRadius:'50%',background:w.color+'22',display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:700,color:w.color,flexShrink:0}}>{w.symbol}</div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontSize:13,fontWeight:600}}>{w.name} {w.note && <span style={{fontSize:10,color:'var(--muted)'}}>({w.note})</span>}</div>
@@ -3085,7 +3097,7 @@ function AdminPanel({ user, signIn, flashSale }) {
   return (
     <section><div className="wrap">
       <div className="sect-head" style={{marginBottom:24}}><div className="eyebrow">Admin</div><h2>Control panel</h2></div>
-      {msg && <div className="alert" style={{maxWidth:560,margin:'0 auto 16px',borderColor:msg.type==='ok'?'var(--green)':'var(--danger)',color:msg.type==='ok'?'var(--green)':'var(--danger)',background:msg.type==='ok'?'rgba(14,138,80,.08)':'rgba(196,56,46,.07)'}}>{msg.text}</div>}
+      {msg && <div className="alert" style={{maxWidth:560,margin:'0 auto 16px',borderColor:msg.type==='ok'?'var(--green)':'var(--danger)',color:msg.type==='ok'?'var(--green)':'var(--danger)',background:msg.type==='ok'?'rgba(98,207,140,.1)':'rgba(196,56,46,.07)'}}>{msg.text}</div>}
       <div className="toggle" style={{marginBottom:18}}>
         <button className={tab==='orders'?'on':''} onClick={()=>setTab('orders')}>Orders {pending>0?`(${pending})`:''}</button>
         <button className={tab==='claims'?'on':''} onClick={()=>setTab('claims')}>Claims {pendingClaims>0?`(${pendingClaims})`:''}</button>
@@ -3554,10 +3566,19 @@ function PointsHow({ lang }) {
     <section id="how">
       <div className="wrap">
         <div className="sect-head"><div className="eyebrow">{t(lang,'how_e')}</div><h2>{t(lang,'how_h')}</h2></div>
-        <div className="steps">
-          <div className="step"><h3>{t(lang,'how1_h')}</h3><p>{t(lang,'how1_p')}</p></div>
-          <div className="step"><h3>{t(lang,'how2_h')}</h3><p>{t(lang,'how2_p')}</p></div>
-          <div className="step"><h3>{t(lang,'how3_h')}</h3><p>{t(lang,'how3_p')}</p></div>
+        <div className="flow">
+          <ol>
+            <li><h3>{t(lang,'how1_h')}</h3><p>{t(lang,'how1_p')}</p></li>
+            <li><h3>{t(lang,'how2_h')}</h3><p>{t(lang,'how2_p')}</p></li>
+            <li><h3>{t(lang,'how3_h')}</h3><p>{t(lang,'how3_p')}</p></li>
+          </ol>
+          <div>
+            <div className="listcard">
+              <img src="img/flock.png" alt='G22 "Flock"' width="261" height="195" loading="lazy" />
+              <div><div className="ln">G22 "Flock"</div><div className="lp">1,050.47 G</div><div className="ls">{t(lang,'flow_ex')}</div></div>
+            </div>
+            <div className="flownote">{t(lang,'flow_note')}</div>
+          </div>
         </div>
       </div>
     </section>
@@ -3589,6 +3610,7 @@ function PointsBundles({ lang, wallet, tier, flash, method, setMethod, open }) {
             return (
               <div key={b.id} className={'card' + (bn.pts ? ' hot' : '')} style={hidden ? {opacity:.55} : null}>
                 {b.tag && <div className="badge">{b.tag}</div>}
+                <div className="offerart"><img src="img/gold.png" alt="" style={{height: 58 + 16 * BUNDLES.indexOf(b)}} loading="lazy" /></div>
                 <h3>{b.name}</h3>
                 <div className="price" style={{marginTop:10}}>{fmt(total)} <small>{t(lang,'pts_short')}</small></div>
                 <div className={'bonusline' + (bn.pts ? '' : ' off')}>{bn.pts ? tf(lang,'b_bonus_inc',{ a: fmt(b.pts), b: fmt(bn.pts) }) : tf(lang,'b_crypto_hint',{ n: fmt(Math.round(b.pts * PTS.crypto / 100)) })}</div>
@@ -3670,7 +3692,7 @@ function EarnTeaser({ lang, goWallet }) {
   return (
     <section style={{paddingTop:0}}>
       <div className="wrap">
-        <div className="card" style={{transform:'none',flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:16,flexWrap:'wrap'}}>
+        <div className="card earnteaser" style={{transform:'none',flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:16,flexWrap:'wrap'}}>
           <div style={{flex:1,minWidth:240}}>
             <div className="eyebrow">{t(lang,'tab_earn')}</div>
             <h3 style={{fontSize:22,margin:'6px 0 4px'}}>{t(lang,'earn_teaser_h')}</h3>
@@ -4129,7 +4151,7 @@ function ExchangeTab({ user, wallet, lang }) {
         <label htmlFor="ex-amt" style={{fontSize:13,color:'var(--muted)',fontWeight:700,display:'block',marginBottom:7}}>{L('ex_amount')}</label>
         <input id="ex-amt" type="number" min={PTS.minExchange} step={50} value={amt} onChange={e => setAmt(Math.max(0, parseInt(e.target.value) || 0))} />
         <div className="chips">{[250, 1000, 5000].map(v => <button key={v} type="button" className="chip" onClick={() => setAmt(v)}>{fmt(v)}</button>)}<button type="button" className="chip" onClick={() => setAmt(Math.max(0, Math.floor(wallet.balance)))}>{L('ex_all')} ({fmt(Math.max(0, Math.floor(wallet.balance)))})</button></div>
-        <div className="quote" style={{marginTop:10,background: tooLow || tooHigh ? '#FBEBE9' : undefined, color: tooLow || tooHigh ? 'var(--danger)' : undefined}}>
+        <div className="quote" style={{marginTop:10,background: tooLow || tooHigh ? 'rgba(255,107,94,.1)' : undefined, color: tooLow || tooHigh ? 'var(--danger)' : undefined}}>
           {tooLow ? tf(lang,'ex_min',{ n: fmt(PTS.minExchange) }) : tooHigh ? tf(lang,'ex_have',{ n: fmt(Math.floor(wallet.balance)) }) : tf(lang,'ex_get',{ n: fmt(amt) })}
         </div>
         {locked && <div className="prule" style={{marginTop:10,color:'var(--danger)'}}>{L('ex_locked')}</div>}
@@ -4578,7 +4600,7 @@ function FlashBanner({ flashSale, onShop }) {
     }
   }
   return (
-    <div onClick={onShop} style={{background:'var(--ink)',color:'#FFFFFF',padding:'9px 16px',textAlign:'center',fontFamily:'Figtree',fontWeight:700,fontSize:15,letterSpacing:'.03em',cursor:'pointer'}}>
+    <div onClick={onShop} style={{background:'var(--gold)',color:'#17191e',padding:'9px 16px',textAlign:'center',fontFamily:'Oswald',fontWeight:700,fontSize:15,letterSpacing:'.03em',cursor:'pointer'}}>
       {flashSale.label || 'FLASH BONUS'} — +{flashSale.percent}% BONUS POINTS{countdown ? ' · ENDS IN ' + countdown : ''} · TAP TO SHOP
     </div>
   );
@@ -4642,7 +4664,7 @@ function App() {
       <div className="annc">Weekly skin giveaways on our main site — <a href="https://standoff2markettracker.com" target="_blank" rel="noopener"><b>standoff2markettracker.com</b></a></div>
       {flashActive(flashSale) && <FlashBanner flashSale={flashSale} onShop={()=>go('packs')} />}
       <header><div className="wrap nav">
-        <div className="logo">Cheap<span>Standoff2</span>Gold</div>
+        <div className="logo"><img src="img/gold-64.png" alt="" width="34" height="25" />Cheap Standoff 2 Gold</div>
         <ul className="navlinks">
           <li><button onClick={()=>go('packs')}>{t(lang,'b_eyebrow')}</button></li>
           <li><button onClick={()=>go('subs')}>{t(lang,'nav_subs')}</button></li>
@@ -4662,10 +4684,13 @@ function App() {
 
       {page === 'home' ? (
         <main>
-          <div className="hero"><div className="wrap herogrid">
+          <div className="hero">
+            <img className="herobg" src="img/hero.jpg" alt="" />
+            <div className="herofade"></div>
+            <div className="wrap herogrid">
             <div>
               <div className="eyebrow">{t(lang,'hero_eyebrow')}</div>
-              <h1>{t(lang,'hero_title1')} <span className="goldtext">{t(lang,'hero_title2')}</span> {t(lang,'hero_title3')}</h1>
+              <h1>{t(lang,'hero_title1')} {t(lang,'hero_title2')} {t(lang,'hero_title3')}</h1>
               <p className="lead">{t(lang,'hero_lead')}</p>
               <div className="heroctas">
                 <button className="btn btn-gold" onClick={()=>go('packs')}>{t(lang,'hero_cta1')}</button>
@@ -4673,18 +4698,9 @@ function App() {
               </div>
               <div className="trustline"><span>◆ <b>{t(lang,'trust1')}</b></span><span>◆ <b>{t(lang,'trust2')}</b></span><span>◆ <b>{t(lang,'trust3')}</b>: camel5961</span></div>
             </div>
-            <div className="dealcard">
-              <div className="tag">TOP DEAL</div>
-              <div className="eyebrow" style={{marginBottom:6}}>Gold Tier</div>
-              <div className="dealnum goldtext num">6,500</div>
-              <div className="dealsub">points every month for $37.99</div>
-              <div className="dealrow"><span>Paid into your wallet</span><b>217 every day</b></div>
-              <div className="dealrow"><span>Points per dollar</span><b>{fmt(Math.round(6500 / 37.99))}</b></div>
-              <div className="dealrow"><span>Pay in crypto</span><b>+{fmt(Math.round(217 * 31 * PTS.crypto / 100))} points up front</b></div>
-              <button className="btn btn-gold" style={{width:'100%',marginTop:18}} onClick={()=>openPoints({ kind:'sub', tier:'gold', term:'monthly' })}>Get the Gold plan</button>
-            </div>
+            <img className="herobars" src="img/gold.png" alt="Standoff 2 gold" width="315" height="236" />
           </div></div>
-          <StatsBar avgDeliveryHrs={avgDeliveryHrs} />
+          {/* Stats bar removed Dec 2026 (its numbers were simulated). Restore with real counters: <StatsBar avgDeliveryHrs={avgDeliveryHrs} /> */}
           {/* Live orders feed hidden for now (Dec 2026). Orders still write to publicFeed; restore by putting back: <LiveOrders lang={lang} /> */}
           <PointsHow lang={lang} />
           <PointsBundles lang={lang} wallet={pts.wallet} tier={pTier} flash={flashSale} method={payMethod} setMethod={setPayMethod} open={openPoints} />
