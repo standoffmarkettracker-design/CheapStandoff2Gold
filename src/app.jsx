@@ -1526,6 +1526,16 @@ const I18N_PTS = {
 }
 };
 Object.keys(I18N_PTS).forEach(l => { I18N[l] = Object.assign({}, I18N[l] || {}, I18N_PTS[l]); });
+// ---- Dec 2026 layout strings ----
+const I18N_V3 = {
+  en: { qb_title:'Quick buy', lo_strip:'Live orders', lo_listed_s:'listed', lo_sub:'Straight from the order queue. Names are masked.', lo_vol7:'Gold delivered, 7 days', faq_sub:'Still stuck? Message camel5961 on Discord.', cu_card:'Custom amount', cu_buy_n:'Buy {n} pts', pay_using:'Paying with {m}.', pay_change:'Change', best_rate:'BEST RATE', ft_shop:'Shop', ft_help:'Help', ft_more:'More', buy_short:'Buy', plan_word:'plan' },
+  ru: { qb_title:'Быстрая покупка', lo_strip:'Заказы сейчас', lo_listed_s:'выставлен', lo_sub:'Прямо из очереди заказов. Имена скрыты.', lo_vol7:'Золота выдано за 7 дней', faq_sub:'Остались вопросы? Пишите camel5961 в Discord.', cu_card:'Своя сумма', cu_buy_n:'Купить {n} оч.', pay_using:'Оплата: {m}.', pay_change:'Изменить', best_rate:'ЛУЧШИЙ КУРС', ft_shop:'Магазин', ft_help:'Помощь', ft_more:'Ещё', buy_short:'Купить', plan_word:'план' },
+  pt: { qb_title:'Compra rápida', lo_strip:'Pedidos ao vivo', lo_listed_s:'anunciado', lo_sub:'Direto da fila de pedidos. Nomes ocultos.', lo_vol7:'Ouro entregue, 7 dias', faq_sub:'Ainda com dúvida? Fale com camel5961 no Discord.', cu_card:'Valor personalizado', cu_buy_n:'Comprar {n} pts', pay_using:'Pagando com {m}.', pay_change:'Trocar', best_rate:'MELHOR TAXA', ft_shop:'Loja', ft_help:'Ajuda', ft_more:'Mais', buy_short:'Comprar', plan_word:'plano' },
+  id: { qb_title:'Beli cepat', lo_strip:'Pesanan langsung', lo_listed_s:'dipasang', lo_sub:'Langsung dari antrean pesanan. Nama disamarkan.', lo_vol7:'Gold terkirim, 7 hari', faq_sub:'Masih bingung? Chat camel5961 di Discord.', cu_card:'Jumlah sendiri', cu_buy_n:'Beli {n} poin', pay_using:'Bayar pakai {m}.', pay_change:'Ganti', best_rate:'HARGA TERBAIK', ft_shop:'Toko', ft_help:'Bantuan', ft_more:'Lainnya', buy_short:'Beli', plan_word:'paket' },
+  tr: { qb_title:'Hızlı al', lo_strip:'Canlı siparişler', lo_listed_s:'listelendi', lo_sub:'Doğrudan sipariş sırasından. İsimler gizli.', lo_vol7:'Teslim edilen altın, 7 gün', faq_sub:'Hâlâ takıldın mı? Discord\'da camel5961\'e yaz.', cu_card:'Özel miktar', cu_buy_n:'{n} puan al', pay_using:'Ödeme: {m}.', pay_change:'Değiştir', best_rate:'EN İYİ ORAN', ft_shop:'Mağaza', ft_help:'Yardım', ft_more:'Daha fazla', buy_short:'Al', plan_word:'plan' },
+  ar: { qb_title:'شراء سريع', lo_strip:'طلبات مباشرة', lo_listed_s:'معروض', lo_sub:'مباشرة من قائمة الطلبات. الأسماء مخفية.', lo_vol7:'ذهب تم تسليمه، 7 أيام', faq_sub:'ما زال لديك سؤال؟ راسل camel5961 على Discord.', cu_card:'كمية مخصصة', cu_buy_n:'شراء {n} نقطة', pay_using:'الدفع عبر {m}.', pay_change:'تغيير', best_rate:'أفضل سعر', ft_shop:'المتجر', ft_help:'مساعدة', ft_more:'المزيد', buy_short:'شراء', plan_word:'خطة' },
+};
+Object.keys(I18N_V3).forEach(l => { I18N[l] = Object.assign({}, I18N[l] || {}, I18N_V3[l]); });
 
 const PACKS = [
   { id:'recruit', name:'Recruit Pack', gold:250, bonus:0, price:1.99, tag:'FIRST ORDER', blurb:'New here? Prove us out for two bucks. One per customer.' },
@@ -1656,6 +1666,60 @@ function StatsBar({ avgDeliveryHrs }) {
   );
 }
 
+
+// Real orders from publicFeed (filled exchanges and gold orders). Shown only when there are enough to look alive.
+function useRecentFeed() {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    const cutoff = Date.now() - 7 * 86400000;
+    db.ref('publicFeed').orderByKey().limitToLast(40).once('value')
+      .then(snap => { const v = snap.val() || {}; setRows(Object.keys(v).map(k => Object.assign({ ts: Number(k) }, v[k])).filter(o => o.ts > cutoff && o.handle).sort((a, b) => b.ts - a.ts)); })
+      .catch(() => setRows([]));
+  }, []);
+  return rows;
+}
+const feedDur = m => (m == null ? '' : (m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'));
+const feedAgo = (lang, ts) => { const m = Math.max(0, Math.round((Date.now() - ts) / 60000)); if (m < 1) return t(lang, 'lo_now'); if (m < 60) return m + t(lang, 'lo_m_ago'); if (m < 1440) return Math.floor(m / 60) + t(lang, 'lo_h_ago'); return Math.floor(m / 1440) + 'd'; };
+function FeedPill({ o, lang }) {
+  if (o.status === 'filled') return <span className="pill p-fill">{t(lang,'lo_filled')} {feedDur(o.fillMins)}</span>;
+  if (o.status === 'listed') return <span className="pill p-list">{t(lang,'lo_listed_s')}</span>;
+  return <span className="pill p-wait">{t(lang,'lo_waiting')}</span>;
+}
+function LiveStrip({ rows, lang }) {
+  const live = rows && rows.length >= 3;
+  return (
+    <div className={'livestrip' + (live ? ' has-feed' : '')}>
+      <div className="wrap ls-in">
+        <div className="ls-trust">
+          <span><b>{t(lang,'trust1')}</b></span><span><b>{t(lang,'trust2')}</b></span><span><b>{t(lang,'trust3')}</b> · camel5961</span>
+        </div>
+        {live && (
+          <div className="ls-feed">
+            <span className="ls-k"><i className="ldot"></i>{t(lang,'lo_strip')}</span>
+            <div className="ls-items">{rows.slice(0, 8).map(o => <span className="ls-it" key={o.ts}><b>{o.handle}</b> {fmt(o.gold || 0)} G <FeedPill o={o} lang={lang} /></span>)}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+function QuickBuy({ lang, wallet, tier, flash, method, open }) {
+  const list = BUNDLES.filter(b => !(b.once && wallet.hasPurchased));
+  const [id, setId] = useState('scout');
+  const b = list.find(x => x.id === id) || list[0];
+  const bn = pointBonuses({ base: b.pts, method, kind:'bundle', tier, hasPurchased: wallet.hasPurchased, lifetimeBought: wallet.lifetimeBought, flash });
+  return (
+    <div className="quick">
+      <div className="qh">{t(lang,'qb_title')}</div>
+      <div className="qseg" role="radiogroup">{list.map(x => <button key={x.id} type="button" role="radio" aria-checked={x.id === b.id} className={x.id === b.id ? 'on' : ''} onClick={() => setId(x.id)}>{fmt(x.pts)}</button>)}</div>
+      <div className="qrow">
+        <div className="qv">{fmt(b.pts + bn.pts)}<small>{t(lang,'pts_short')}</small></div>
+        <button className="btn btn-gold" onClick={() => open({ kind:'bundle', item: b.id })} aria-label={tf(lang,'b_buy',{ name: b.name })}>${b.price.toFixed(2)} &rarr;</button>
+      </div>
+      <div className="qpay">Cash App · Venmo · Ko-fi / PayPal · Crypto (+{PTS.crypto}%) · Gift card</div>
+    </div>
+  );
+}
 
 function LiveOrders({ lang }) {
   const [rows, setRows] = React.useState(null);   // null = loading
@@ -2306,7 +2370,7 @@ function Sell({ sell, lang }) {
   );
 }
 
-function FAQ({ lang }) {
+function FAQ({ lang, rows }) {
   const QA = [
     ['What are points?', 'Points are how you buy gold here. 1 point is always worth 1 gold. You can buy them, get them every day with a plan, or earn them free, and they stay in your wallet until you exchange them.'],
     ['How do I turn points into gold?', 'Open your wallet, pick Exchange and choose how many points to swap (250 minimum). We show you an exact amount to list a G22 "Flock" for. Send us its pattern number and a screenshot and our team buys the listing out, usually within 3 hours. Larger amounts can take longer.'],
@@ -2316,11 +2380,34 @@ function FAQ({ lang }) {
     ['Can I cancel my plan?', 'Plans do not renew on their own. Points you already have stay yours.'],
     ['Is this legit?', 'We are the team behind standoff2markettracker.com, the Standoff 2 price tracker with live skin prices, giveaways, and an active Discord community. Come say hi before you spend a cent.'],
   ];
+  QA.unshift(QA.pop());   // "Is this legit?" first
+  const live = rows && rows.length >= 3;
+  const filled = live ? rows.filter(o => o.status === 'filled' && o.fillMins != null) : [];
+  const fm = filled.map(o => o.fillMins).sort((a, b) => a - b);
+  const median = fm.length ? fm[Math.floor(fm.length / 2)] : null;
+  const vol = filled.reduce((a, o) => a + (o.gold || 0), 0);
   return (
     <section id="faq">
-      <div className="wrap" style={{maxWidth:760}}>
-        <div className="sect-head"><div className="eyebrow">{t(lang,'faq_eyebrow')}</div><h2>{t(lang,'faq_h2')}</h2></div>
-        {QA.map(([q,a],i) => <details key={i}><summary>{q}</summary><p>{a}</p></details>)}
+      <div className={'wrap faqwrap' + (live ? ' two' : '')}>
+        {live && (
+          <div>
+            <div className="sect-head"><h2>{t(lang,'lo_title')}</h2><p>{t(lang,'lo_sub')}</p></div>
+            <div className="feedtbl">
+              {rows.slice(0, 6).map(o => (
+                <div className="fr" key={o.ts}><span className="g">{fmt(o.gold || 0)} G</span><span className="h">{o.handle}</span><FeedPill o={o} lang={lang} /><span className="t">{feedAgo(lang, o.ts)}</span></div>
+              ))}
+              <div className="fstats">
+                <div><b>{median == null ? '\u2014' : feedDur(median)}</b><span>{t(lang,'lo_median')}</span></div>
+                <div><b>{fmt(vol)}</b><span>{t(lang,'lo_vol7')}</span></div>
+                <div><b>camel5961</b><span>{t(lang,'trust3')}</span></div>
+              </div>
+            </div>
+          </div>
+        )}
+        <div>
+          <div className="sect-head"><div className="eyebrow">{t(lang,'faq_eyebrow')}</div><h2>{t(lang,'faq_h2')}</h2><p>{t(lang,'faq_sub')}</p></div>
+          <div className="faqgrid">{QA.map(([q,a],i) => <details key={i} open={i === 0} className={i === 0 ? 'wide' : ''}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </div>
       </div>
     </section>
   );
@@ -3429,8 +3516,19 @@ function usePointsConfig() {
   return cfg;
 }
 
-function PayMethodSeg({ method, setMethod, lang }) {
-  const opts = [['cashapp','Cash App'],['venmo','Venmo'],['kofi','Ko-fi / PayPal'],['crypto','Crypto'],['gift','Gift card']];
+const PAY_OPTS = [['cashapp','Cash App'],['venmo','Venmo'],['kofi','Ko-fi / PayPal'],['crypto','Crypto'],['gift','Gift card']];
+function PayMethodSeg({ method, setMethod, lang, bar }) {
+  const opts = PAY_OPTS;
+  if (bar) return (
+    <div className="paybar" role="radiogroup" aria-label={t(lang,'pay_with')}>
+      <span className="l">{t(lang,'pay_with')}</span>
+      {opts.map(([id, label]) => (
+        <button key={id} type="button" role="radio" aria-checked={method === id} className={method === id ? 'on' : ''} onClick={() => setMethod(id)}>
+          {label}{id === 'crypto' && <span className="b">+{PTS.crypto}%</span>}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div>
       <label style={{fontSize:13,color:'var(--muted)',fontWeight:700,display:'block',marginBottom:7}}>{t(lang,'pay_with')}</label>
@@ -3615,37 +3713,56 @@ function PointsBundles({ lang, wallet, tier, flash, method, setMethod, open }) {
   return (
     <section id="packs">
       <div className="wrap">
-        <div className="sect-head">
-          <div className="eyebrow">{t(lang,'b_eyebrow')}</div>
-          <h2>{t(lang,'b_h2a')} <span className="goldtext">{t(lang,'b_h2b')}</span></h2>
-          <p>{tf(lang,'b_p',{ n: PTS.crypto })}</p>
+        <div className="headrow">
+          <div className="sect-head">
+            <div className="eyebrow">{t(lang,'b_eyebrow')}</div>
+            <h2>{t(lang,'b_h2a')} <span className="goldtext">{t(lang,'b_h2b')}</span></h2>
+            <p>{tf(lang,'b_p',{ n: PTS.crypto })}</p>
+          </div>
+          <PayMethodSeg bar method={method} setMethod={setMethod} lang={lang} />
         </div>
-        <PayMethodSeg method={method} setMethod={setMethod} lang={lang} />
         {sample.lines.length > 0 && (
           <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',margin:'-6px 0 18px',fontSize:13.5,color:'var(--muted)'}}>
             <span>{t(lang,'your_bonuses')}</span>{sample.lines.map((l, i) => <span key={i} className="ptag bonus">{bonusText(lang, l)}</span>)}
           </div>
         )}
-        <div className="grid4">
+        <div className="grid5">
           {BUNDLES.map(b => {
             const bn = pointBonuses(Object.assign({ base:b.pts, method, kind:'bundle' }, ctx));
             const total = b.pts + bn.pts;
             const hidden = b.once && wallet.hasPurchased;
+            const tag = b.tag || (b.id === 'vault' ? t(lang,'best_rate') : null);
             return (
-              <div key={b.id} className={'card' + (bn.pts ? ' hot' : '')} style={hidden ? {opacity:.55} : null}>
-                {b.tag && <div className="badge">{b.tag}</div>}
-                <div className="offerart"><img src="img/gold.png" alt="" style={{height: 58 + 16 * BUNDLES.indexOf(b)}} loading="lazy" /></div>
+              <div key={b.id} className={'card offer' + (b.tag === 'MOST POPULAR' ? ' pop' : '')} style={hidden ? {opacity:.55} : null}>
+                {tag && <div className={'badge' + (b.tag ? '' : ' green')}>{tag}</div>}
+                <div className="offerart"><img src="img/gold.png" alt="" style={{height: 52 + 15 * BUNDLES.indexOf(b)}} loading="lazy" /></div>
                 <h3>{b.name}</h3>
-                <div className="price" style={{marginTop:10}}>{fmt(total)} <small>{t(lang,'pts_short')}</small></div>
+                <div className="price">{fmt(total)} <small>{t(lang,'pts_short')}</small></div>
                 <div className={'bonusline' + (bn.pts ? '' : ' off')}>{bn.pts ? tf(lang,'b_bonus_inc',{ a: fmt(b.pts), b: fmt(bn.pts) }) : tf(lang,'b_crypto_hint',{ n: fmt(Math.round(b.pts * PTS.crypto / 100)) })}</div>
-                <div className="sub" style={{margin:'10px 0 14px'}}><b style={{color:'var(--ink)',fontSize:20,letterSpacing:'-.03em'}}>${b.price.toFixed(2)}</b> · {fmt(Math.round(total / b.price))} {t(lang,'b_per')}</div>
-                <button className="btn btn-gold" style={{marginTop:'auto'}} disabled={hidden} onClick={() => open({ kind:'bundle', item:b.id })}>{tf(lang,'b_buy',{ name: b.name })}</button>
+                <div className="rate">{fmt(Math.round(total / b.price))} {t(lang,'b_per')}</div>
+                <button className="btn btn-gold pricebtn" disabled={hidden} aria-label={tf(lang,'b_buy',{ name: b.name })} onClick={() => open({ kind:'bundle', item:b.id })}>${b.price.toFixed(2)}</button>
               </div>
             );
           })}
+          <CustomCard lang={lang} wallet={wallet} tier={tier} flash={flash} method={method} open={open} />
         </div>
       </div>
     </section>
+  );
+}
+
+function CustomCard({ lang, wallet, tier, flash, method, open }) {
+  const [amt, setAmt] = useState(2000);
+  const q = quoteOrder({ kind:'custom', basePts: amt, method }, { tier, hasPurchased: wallet.hasPurchased, lifetimeBought: wallet.lifetimeBought, flash });
+  return (
+    <div className="card offer custom" id="buy-custom">
+      <h3><label htmlFor="cu-amt">{t(lang,'cu_card')}</label></h3>
+      <input id="cu-amt" type="number" min={100} step={100} value={amt} onChange={e => setAmt(Math.max(0, parseInt(e.target.value) || 0))} />
+      <div className="chips">{[1000, 5000, 10000, 25000].map(v => <button key={v} type="button" className="chip" onClick={() => setAmt(v)}>{fmt(v)}</button>)}</div>
+      <div className="cq">{tf(lang,'cu_pay',{ p: '$' + q.price.toFixed(2), n: fmt(q.credit) })}</div>
+      <div className="rate">{tf(lang,'cu_rate',{ r: PTS.rates[tier || 'none'] })}</div>
+      <button className="btn btn-ghost" disabled={amt < 100} onClick={() => open({ kind:'custom', basePts: amt })}>{tf(lang,'cu_buy_n',{ n: fmt(q.credit) })}</button>
+    </div>
   );
 }
 
@@ -3669,32 +3786,61 @@ function CustomPoints({ lang, wallet, tier, flash, method, setMethod, open, show
   );
 }
 
-function PointsSubs({ lang, wallet, method, setMethod, open }) {
+function DropBar({ T, wallet, mine }) {
+  let fill = 30;
+  if (mine && wallet.period && wallet.daysLeft != null) {
+    const total = Math.max(1, Math.round((wallet.period.end - wallet.period.start) / DAY_MS));
+    fill = Math.max(1, Math.min(30, Math.round(30 * (total - wallet.daysLeft + 1) / total)));
+  }
+  return <div className={'dropbar' + (mine ? ' mine' : '')} aria-hidden="true">{Array.from({ length: 30 }, (_, i) => <i key={i} className={i < fill ? 'f' : ''}></i>)}</div>;
+}
+function PointsSubs({ lang, wallet, method, setMethod, open, go, pick, onPick }) {
   const [yearly, setYearly] = useState(false);
   const term = yearly ? 'yearly' : 'monthly';
+  const sel = (pick && pick.kind === 'sub' && pick.tier) || 'silver';
+  const ST = TIERS.find(x => x.id === sel) || TIERS[1];
+  useEffect(() => { if (pick && pick.kind === 'sub' && pick.term !== term) onPick && onPick({ kind:'sub', tier: pick.tier, term }); }, [term]);
+  const mLabel = (PAY_OPTS.find(o => o[0] === method) || PAY_OPTS[0])[1];
   return (
     <section id="subs" style={{background:'var(--bg2)'}}>
       <div className="wrap">
-        <div className="sect-head">
-          <div className="eyebrow">{t(lang,'subs_eyebrow')}</div>
-          <h2>{t(lang,'ps_h2a')} <span className="goldtext">{t(lang,'ps_h2b')}</span></h2>
-          <p>{t(lang,'ps_p')}</p>
+        <div className="headrow">
+          <div className="sect-head">
+            <div className="eyebrow">{t(lang,'subs_eyebrow')}</div>
+            <h2>{t(lang,'ps_h2a')} <span className="goldtext">{t(lang,'ps_h2b')}</span></h2>
+            <p>{t(lang,'ps_p')} <span className="payline">{tf(lang,'pay_using',{ m: mLabel })} <button type="button" className="linkbtn" onClick={() => go && go('packs')}>{t(lang,'pay_change')}</button></span></p>
+          </div>
+          <div className="toggle" role="tablist">
+            <button className={!yearly ? 'on' : ''} onClick={() => setYearly(false)}>{t(lang,'ps_monthly')}</button>
+            <button className={yearly ? 'on' : ''} onClick={() => setYearly(true)}>{t(lang,'ps_yearly')} <span className="save">{tf(lang,'ps_save',{ n: maxYearlySave })}</span></button>
+          </div>
         </div>
-        <PayMethodSeg method={method} setMethod={setMethod} lang={lang} />
-        <div className="toggle" role="tablist">
-          <button className={!yearly ? 'on' : ''} onClick={() => setYearly(false)}>{t(lang,'ps_monthly')}</button>
-          <button className={yearly ? 'on' : ''} onClick={() => setYearly(true)}>{t(lang,'ps_yearly')} <span className="save">{tf(lang,'ps_save',{ n: maxYearlySave })}</span></button>
+        <div className="planlist">
+          {TIERS.map(T => (
+            <button key={T.id} type="button" className={'prow' + (sel === T.id ? ' on' : '') + (wallet.tier === T.id ? ' mine' : '')} aria-pressed={sel === T.id} onClick={() => onPick && onPick({ kind:'sub', tier:T.id, term })}>
+              <span className="radio"></span>
+              <span className="pl">
+                <span className="pn"><i className={'medal m-' + T.id}></i>{T.name}{wallet.tier === T.id ? <em className="pill p-list">{t(lang,'s_yours')}</em> : T.tag && <em className={'pill ' + (T.best ? 'p-fill' : 'p-list')}>{T.tag}</em>}</span>
+                <span className="pd">+{DAILY_GOLD[T.id]} {t(lang,'s_daily')}</span>
+                <span className="ps">{tf(lang,'s_pack',{ n: PACK_DISC[T.id] })}</span>
+              </span>
+              <span className="pr"><b>${yearly ? T.yr : T.mo}</b><small>/{yearly ? 'yr' : 'mo'}</small></span>
+            </button>
+          ))}
+          <div className="pdetail">{ST.name}: {tf(lang,'s_month',{ n: fmt(ST.monthly) })} · {tf(lang,'s_rate',{ r: PTS.rates[ST.id] })}{yearly ? ' · ' + tf(lang,'s_yrbonus',{ n: fmt(YEARLY_BONUS[ST.id]) }) : ''}</div>
+          <button className="btn btn-gold" onClick={() => open({ kind:'sub', tier:ST.id, term })}>{tf(lang, wallet.tier === ST.id ? 's_extend' : 's_get', { name: ST.name })}</button>
         </div>
-        <div className="grid3">
+        <div className="grid3 plans">
           {TIERS.map(T => {
             const crypto = method === 'crypto' ? Math.round(DAILY_GOLD[T.id] * TERM_DAYS[term] * PTS.crypto / 100) : 0;
             const mine = wallet.tier === T.id;
             return (
-              <div key={T.id} className={'card' + (T.best ? ' best' : '') + (mine ? ' mine' : '')} style={T.best || mine ? {paddingTop:34} : null}>
-                {mine ? <div className="badge" style={{background:'#2F5FB3'}}>{t(lang,'s_yours')}</div> : T.tag && <div className="badge">{T.tag}</div>}
-                <h3>{T.name}</h3>
+              <div key={T.id} className={'card plan' + (T.tag === 'MOST POPULAR' ? ' pop' : '') + (mine ? ' mine' : '')}>
+                <div className={'rib' + (mine ? ' mine' : T.tag === 'MOST POPULAR' ? ' on' : T.tag ? ' txt' : '')}>{mine ? t(lang,'s_yours') : (T.tag || '\u00a0')}</div>
+                <h3><i className={'medal m-' + T.id}></i>{T.name}</h3>
                 <div className="price">${yearly ? T.yr : T.mo}<small>/{yearly ? 'yr' : 'mo'}</small></div>
                 <div className="goldamt goldtext">+{DAILY_GOLD[T.id]} {t(lang,'s_daily')}</div>
+                <DropBar T={T} wallet={wallet} mine={mine} />
                 <ul className="feat">
                   <li>{tf(lang,'s_month',{ n: fmt(T.monthly) })}</li>
                   {yearly && <li>{tf(lang,'s_yrbonus',{ n: fmt(YEARLY_BONUS[T.id]) })}</li>}
@@ -3702,7 +3848,7 @@ function PointsSubs({ lang, wallet, method, setMethod, open }) {
                   <li>{tf(lang,'s_pack',{ n: PACK_DISC[T.id] })}</li>
                   <li>{tf(lang,'s_rate',{ r: PTS.rates[T.id] })}</li>
                 </ul>
-                <button className={'btn ' + (T.best ? 'btn-gold' : 'btn-ghost')} onClick={() => open({ kind:'sub', tier:T.id, term })}>{tf(lang, mine ? 's_extend' : 's_get', { name: T.name })}</button>
+                <button className={'btn ' + (T.tag === 'MOST POPULAR' ? 'btn-gold' : 'btn-ghost')} onClick={() => open({ kind:'sub', tier:T.id, term })}>{tf(lang, mine ? 's_extend' : 's_get', { name: T.name })}</button>
               </div>
             );
           })}
@@ -4647,6 +4793,7 @@ function App() {
   const [walletTab, setWalletTab] = useState('wallet');
   const [pointsOrder, setPointsOrder] = useState(null);
   const [payMethod, setPayMethod] = useState('cashapp');
+  const [pick, setPick] = useState({ kind:'bundle', id:'scout' });   // what the phone buy bar offers
   const [lang, setLang] = useState(() => { try { return localStorage.getItem('cs2g_lang') || 'en'; } catch(e) { return 'en'; } });
   useEffect(() => {
     try { localStorage.setItem('cs2g_lang', lang); } catch(e) {}
@@ -4683,6 +4830,14 @@ function App() {
   const openPoints = o => { track('buy_click'); setPointsOrder(o); };
   const goWallet = tab => { setWalletTab(tab || 'wallet'); setPage('dash'); setTimeout(() => window.scrollTo(0, 0), 10); };
   const go = (id) => { setPage('home'); setTimeout(() => document.getElementById(id)?.scrollIntoView({behavior:'smooth'}), 30); };
+  const feed = useRecentFeed();
+  const pickInfo = (() => {
+    if (pick.kind === 'sub') { const T = TIERS.find(x => x.id === pick.tier) || TIERS[1]; const yr = pick.term === 'yearly'; return { label: T.name + ' ' + t(lang,'plan_word'), price: '$' + (yr ? T.yr : T.mo) + (yr ? '/yr' : '/mo'), btn: tf(lang,'s_get',{ name: T.name }), run: () => openPoints({ kind:'sub', tier:T.id, term: pick.term || 'monthly' }) }; }
+    const list = BUNDLES.filter(b => !(b.once && pts.wallet.hasPurchased));
+    const b = list.find(x => x.id === pick.id) || list[0];
+    const bn = pointBonuses({ base: b.pts, method: payMethod, kind:'bundle', tier: pTier, hasPurchased: pts.wallet.hasPurchased, lifetimeBought: pts.wallet.lifetimeBought, flash: flashSale });
+    return { label: b.name + ' · ' + fmt(b.pts + bn.pts) + ' ' + t(lang,'pts_short'), price: '$' + b.price.toFixed(2), btn: t(lang,'buy_short'), run: () => openPoints({ kind:'bundle', item: b.id }) };
+  })();
   return (
     <div>
       <div className="annc">Weekly skin giveaways on our main site — <a href="https://standoff2markettracker.com" target="_blank" rel="noopener"><b>standoff2markettracker.com</b></a></div>
@@ -4700,6 +4855,7 @@ function App() {
           <select value={lang} onChange={e=>setLang(e.target.value)} style={{width:'auto',padding:'6px 8px',fontSize:12,background:'var(--bg2)',border:'1px solid var(--line)',borderRadius:6,color:'var(--ink)'}} aria-label="Language">
             {LANGS.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
+          {user && <button className="walletchip" onClick={()=>goWallet('wallet')} aria-label={t(lang,'nav_dash')}><img src="img/gold-64.png" alt="" width="20" height="15" />{fmt(Math.floor(pts.wallet.balance))}<small>{t(lang,'pts_short')}</small></button>}
           {user ? (<React.Fragment><span className="uname">{user.displayName||user.email}</span><button className="btn btn-ghost btn-sm" onClick={()=>auth.signOut()}>{t(lang,'signout')}</button></React.Fragment>)
                 : (<button className="btn btn-ghost btn-sm" onClick={signIn}>{t(lang,'signin')}</button>)}
           <button className="menubtn" aria-label="Menu" onClick={()=>setMenuOpen(o=>!o)}>☰</button>
@@ -4714,30 +4870,27 @@ function App() {
             <div className="wrap herogrid">
             <div>
               <div className="eyebrow">{t(lang,'hero_eyebrow')}</div>
-              <h1>{t(lang,'hero_title1')} {t(lang,'hero_title2')} {t(lang,'hero_title3')}</h1>
+              <h1>{t(lang,'hero_title1')} <span className="hl">{t(lang,'hero_title2')} {t(lang,'hero_title3')}</span></h1>
               <p className="lead">{t(lang,'hero_lead')}</p>
               <div className="heroctas">
                 <button className="btn btn-gold" onClick={()=>go('packs')}>{t(lang,'hero_cta1')}</button>
                 <button className="btn btn-ghost" onClick={()=>go('subs')}>{t(lang,'hero_cta2')}</button>
               </div>
-              <div className="trustline"><span>◆ <b>{t(lang,'trust1')}</b></span><span>◆ <b>{t(lang,'trust2')}</b></span><span>◆ <b>{t(lang,'trust3')}</b>: camel5961</span></div>
             </div>
-            <img className="herobars" src="img/gold.png" alt="Standoff 2 gold" width="315" height="236" />
+            <div className="heroside">
+              <img className="herobars" src="img/gold.png" alt="Standoff 2 gold" width="315" height="236" />
+              <QuickBuy lang={lang} wallet={pts.wallet} tier={pTier} flash={flashSale} method={payMethod} open={openPoints} />
+            </div>
           </div></div>
+          <LiveStrip rows={feed} lang={lang} />
           {/* Stats bar removed Dec 2026 (its numbers were simulated). Restore with real counters: <StatsBar avgDeliveryHrs={avgDeliveryHrs} /> */}
           {/* Live orders feed hidden for now (Dec 2026). Orders still write to publicFeed; restore by putting back: <LiveOrders lang={lang} /> */}
           <PointsHow lang={lang} />
           <PointsBundles lang={lang} wallet={pts.wallet} tier={pTier} flash={flashSale} method={payMethod} setMethod={setPayMethod} open={openPoints} />
-          <section id="buy-custom" style={{paddingTop:0}}>
-            <div className="wrap">
-              <div className="sect-head"><div className="eyebrow">{t(lang,'cu_eyebrow')}</div><h2>{t(lang,'cu_h2a')} <span className="goldtext">{t(lang,'cu_h2b')}</span></h2><p>{t(lang,'cu_p')}</p></div>
-              <CustomPoints lang={lang} wallet={pts.wallet} tier={pTier} flash={flashSale} method={payMethod} setMethod={setPayMethod} open={openPoints} />
-            </div>
-          </section>
-          <PointsSubs lang={lang} wallet={pts.wallet} method={payMethod} setMethod={setPayMethod} open={openPoints} />
+          <PointsSubs lang={lang} wallet={pts.wallet} method={payMethod} setMethod={setPayMethod} open={openPoints} go={go} pick={pick} onPick={setPick} />
           <EarnTeaser lang={lang} goWallet={goWallet} />
           <Sell sell={setSellReq} lang={lang} />
-          <FAQ lang={lang} />
+          <FAQ lang={lang} rows={feed} />
         </main>
       ) : page === 'buy' ? (
         <section><div className="wrap">
@@ -4750,12 +4903,20 @@ function App() {
         <WalletPage user={user} signIn={signIn} pts={pts} cfg={pcfg} legacyUser={legacyUser} tab={walletTab} setTab={setWalletTab} goSubs={() => go('subs')} goBuy={() => go('packs')} lang={lang} />
       )}
 
-      <footer><div className="wrap fgrid">
-        <div>© {new Date().getFullYear()} CheapStandoff2Gold — by the <a href="https://standoff2markettracker.com" target="_blank" rel="noopener">standoff2markettracker.com</a> team</div>
-        <div>{t(lang,'footer_support')}: <b style={{color:'var(--gold)'}}>camel5961</b> on Discord</div>
+      <footer><div className="wrap fcols">
+        <div>
+          <div className="logo"><img src="img/gold-64.png" alt="" width="34" height="25" />Cheap Standoff 2 Gold</div>
+          <p>{t(lang,'footer_by')} <a href="https://standoff2markettracker.com" target="_blank" rel="noopener">standoff2markettracker.com</a> {t(lang,'footer_team')}</p>
+          <div className="soc">{[['Discord', taskLink(pcfg,'discordUrl')], ['YouTube', taskLink(pcfg,'youtubeUrl')], ['TikTok', taskLink(pcfg,'tiktokUrl')]].filter(x => x[1]).map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener">{n}</a>)}</div>
+        </div>
+        <div><h4>{t(lang,'ft_shop')}</h4><button onClick={()=>go('packs')}>{t(lang,'b_eyebrow')}</button><button onClick={()=>go('subs')}>{t(lang,'nav_subs')}</button><button onClick={()=>go('sell')}>{t(lang,'nav_sell')}</button><button onClick={()=>goWallet('earn')}>{t(lang,'earn_cta')}</button></div>
+        <div><h4>{t(lang,'ft_help')}</h4><button onClick={()=>go('how')}>{t(lang,'how_h')}</button><button onClick={()=>go('faq')}>{t(lang,'faq_h2')}</button><span>{t(lang,'footer_support')}: <b>camel5961</b> (Discord)</span></div>
+        <div><h4>{t(lang,'ft_more')}</h4><a href="https://standoff2markettracker.com" target="_blank" rel="noopener">Standoff 2 Market Tracker</a><span>© {new Date().getFullYear()} CheapStandoff2Gold</span></div>
       </div></footer>
 
-      <div className="mcta"><button className="btn btn-gold" onClick={()=>go('packs')}>{t(lang,'hero_cta1')}</button></div>
+      {page === 'home'
+        ? <div className="mcta v3"><div className="mw"><span>{pickInfo.label}</span><b>{pickInfo.price}</b></div><button className="btn btn-gold" onClick={pickInfo.run}>{pickInfo.btn}</button></div>
+        : <div className="mcta"><button className="btn btn-gold" onClick={()=>go('packs')}>{t(lang,'hero_cta1')}</button></div>}
       {checkout && <Checkout item={checkout} user={user} tier={userTier} go={go} onClose={()=>setCheckout(null)} lang={lang} />}
       {sellReq && <SellRequest item={sellReq} user={user} onClose={()=>setSellReq(null)} lang={lang} />}
       {pointsOrder && <PointsCheckout order={pointsOrder} user={user} wallet={pts.wallet} tier={pTier} flash={flashSale} startMethod={payMethod} onClose={()=>setPointsOrder(null)} onWallet={()=>goWallet('wallet')} signIn={signIn} lang={lang} />}
