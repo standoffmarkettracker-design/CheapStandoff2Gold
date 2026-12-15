@@ -42,7 +42,6 @@ const CRYPTO_WALLETS = [
 const PAYMENT_METHODS = [
   { id:'cashapp', label:'Cash App',  icon:'' },
   { id:'venmo',   label:'Venmo',     icon:'' },
-  { id:'kofi',    label:'Ko-fi/PayPal', icon:'' },
   { id:'crypto',  label:'Crypto',    icon:'' },
   { id:'apple',   label:'Apple Card', icon:'' },
   { id:'google',  label:'Google Play', icon:'' },
@@ -1716,7 +1715,7 @@ function QuickBuy({ lang, wallet, tier, flash, method, open }) {
         <div className="qv">{fmt(b.pts + bn.pts)}<small>{t(lang,'pts_short')}</small></div>
         <button className="btn btn-gold" onClick={() => open({ kind:'bundle', item: b.id })} aria-label={tf(lang,'b_buy',{ name: b.name })}>${b.price.toFixed(2)} &rarr;</button>
       </div>
-      <div className="qpay">Cash App · Venmo · Ko-fi / PayPal · Crypto (+{PTS.crypto}%) · Gift card</div>
+      <div className="qpay">Cash App · Venmo · Crypto (+{PTS.crypto}%) · Apple or Google gift card</div>
     </div>
   );
 }
@@ -2375,7 +2374,7 @@ function FAQ({ lang, rows }) {
     ['What are points?', 'Points are how you buy gold here. 1 point is always worth 1 gold. You can buy them, get them every day with a plan, or earn them free, and they stay in your wallet until you exchange them.'],
     ['How do I turn points into gold?', 'Open your wallet, pick Exchange and choose how many points to swap (250 minimum). We show you an exact amount to list a G22 "Flock" for. Send us its pattern number and a screenshot and our team buys the listing out, usually within 3 hours. Larger amounts can take longer.'],
     ['How do plans work?', 'Your plan pays points into your wallet every day at 00:00 UTC: Bronze 25, Silver 67, Gold 217. Save the points up and exchange them whenever you like. Yearly plans add bonus points on day one.'],
-    ['How do I pay?', 'Pick a method at checkout: Cash App, Venmo, Ko-fi/PayPal, crypto, or an Apple/Google gift card. Paying in crypto adds ' + PTS.crypto + '% extra points. We never charge a card on this website. Points land once our team confirms the payment.'],
+    ['How do I pay?', 'Pick a method at checkout: Cash App, Venmo, crypto, or an Apple/Google gift card. Paying in crypto adds ' + PTS.crypto + '% extra points. We never charge a card on this website. Points land once our team confirms the payment.'],
     ['Can I earn points for free?', 'Yes. Check in every day for points and a streak bonus on day 7, do the quick tasks, enter the weekly Price Call on the Market Tracker, and collect tickets for the weekly draw. Free points can be exchanged after your first purchase.'],
     ['Can I cancel my plan?', 'Plans do not renew on their own. Points you already have stay yours.'],
     ['Is this legit?', 'We are the team behind standoff2markettracker.com, the Standoff 2 price tracker with live skin prices, giveaways, and an active Discord community. Come say hi before you spend a cent.'],
@@ -3516,7 +3515,7 @@ function usePointsConfig() {
   return cfg;
 }
 
-const PAY_OPTS = [['cashapp','Cash App'],['venmo','Venmo'],['kofi','Ko-fi / PayPal'],['crypto','Crypto'],['gift','Gift card']];
+const PAY_OPTS = [['cashapp','Cash App'],['venmo','Venmo'],['crypto','Crypto'],['gift','Gift card']];   // Ko-fi removed Dec 2026
 function PayMethodSeg({ method, setMethod, lang, bar }) {
   const opts = PAY_OPTS;
   if (bar) return (
