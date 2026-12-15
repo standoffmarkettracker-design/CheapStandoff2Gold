@@ -2157,7 +2157,6 @@ function Checkout({ item, user, tier, go, onClose, lang }) {
 const PAYOUT_METHODS = [
   { id:'cashapp', label:'Cash App', field:'Your Cash App $cashtag', ph:'$yourcashtag' },
   { id:'venmo',   label:'Venmo',    field:'Your Venmo username',    ph:'@your-venmo' },
-  { id:'paypal',  label:'PayPal',   field:'Your PayPal email',      ph:'you@example.com' },
   { id:'crypto',  label:'Crypto',   field:'Coin, network and wallet address', ph:'e.g. USDT TRC-20: T...' },
 ];
 function SellRequest({ item, user, onClose, lang }) {
