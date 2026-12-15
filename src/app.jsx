@@ -2207,7 +2207,7 @@ function SellRequest({ item, user, onClose, lang }) {
             <div className="ordersum"><span>Selling {fmt(item.gold || 0)} gold</span><b>You get ${payout.toFixed(2)}</b></div>
 
             <label style={Object.assign({}, lab, {marginTop:8})}>How do you want to be paid?</label>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginBottom:16}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:6,marginBottom:16}}>
               {PAYOUT_METHODS.map(m => (
                 <div key={m.id} onClick={()=>{ setMethod(m.id); setPayTo(''); }} style={{padding:'11px 4px',border:'1px solid '+(method===m.id?'var(--gold)':'var(--line)'),borderRadius:8,background:method===m.id?'var(--gold-dim)':'transparent',color:method===m.id?'var(--ink)':'var(--muted)',fontSize:12,fontWeight:600,cursor:'pointer',textAlign:'center'}}>{m.label}</div>
               ))}
