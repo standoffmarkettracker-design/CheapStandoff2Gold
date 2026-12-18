@@ -1,4 +1,3 @@
-// Gold Upgrader navigation and interface included in this build.
 const { useState, useEffect, useRef } = React;
 
 // Firebase config (replaced at deploy with live project config)
@@ -4776,54 +4775,6 @@ function FlashBanner({ flashSale, onShop }) {
 }
 
 
-function GoldUpgrader({ user, wallet, signIn }) {
-  const [bet,setBet] = useState(100), [chance,setChance] = useState(5000), [busy,setBusy] = useState(false), [message,setMessage] = useState(null), [history,setHistory] = useState([]);
-  const multiplier = 0.95 / (chance / 10000), payout = Math.floor(bet * multiplier), gold = '#f3c65b';
-  useEffect(() => {
-    if (!user) { setHistory([]); return; }
-    const ref = db.ref('points/' + user.uid + '/upgraderHistory');
-    const cb = ref.on('value', snap => { const v=snap.val()||{}; setHistory(Object.values(v).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,10)); });
-    return () => { try { ref.off('value',cb); } catch(e) {} };
-  }, [user]);
-  const play = async () => {
-    if (!user) { signIn(); return; }
-    if (busy) return;
-    if (!window.confirm('Before you play: this game has a 5% house edge. Your wager can be lost, and each play is final. Points have no cash value and cannot be withdrawn. Do you agree to continue?')) return;
-    if (!Number.isSafeInteger(Number(bet)) || bet<10 || bet>10000) { setMessage({error:'Bet must be between 10 and 10,000 points.'}); return; }
-    setBusy(true); setMessage(null);
-    try {
-      const token = await auth.currentUser.getIdToken(true);
-      const playId = crypto.randomUUID().replace(/-/g,'');
-      const response = await fetch('/.netlify/functions/gold-upgrader',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({bet:Number(bet),chanceBps:Number(chance),playId})});
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Play failed');
-      setMessage({result});
-    } catch(e) { setMessage({error:e.message || 'Unable to play right now.'}); }
-    finally { setBusy(false); }
-  };
-  const panel={background:'#111720',border:'1px solid #273241',borderRadius:14,padding:20};
-  return <section style={{minHeight:'70vh',padding:'48px 0 70px',background:'#0a0f16',color:'#f4f6fa'}}>
-    <div className="wrap" style={{maxWidth:760}}>
-      <div style={{textAlign:'center',marginBottom:28}}><div style={{color:gold,fontSize:12,fontWeight:800,letterSpacing:'.18em'}}>POINTS ARCADE</div><h1 style={{fontSize:'clamp(32px,6vw,48px)',margin:'10px 0'}}>GOLD <span style={{color:"#ffffff"}}>UPGRADER</span></h1><p style={{color:'#aab5c3'}}>Risk points for a chance to win more. Every result is generated securely on our server.</p></div>
-      {!user ? <div style={{...panel,textAlign:'center'}}><h2>Sign in to play</h2><p>Your points wallet is linked to your account.</p><button className="btn btn-gold" onClick={signIn}>Sign in</button></div> :
-      <div style={{display:'grid',gap:16}}>
-        <div style={{...panel,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap'}}><div><div style={{fontSize:12,color:'#aab5c3'}}>AVAILABLE POINTS</div><div style={{fontSize:30,fontWeight:800,color:gold}}>{Math.floor(wallet.balance).toLocaleString('en-US')} pts</div></div></div>
-        <div style={panel}>
-          <label>Bet amount</label><input type="number" min="10" max="10000" step="1" value={bet} onChange={e=>setBet(Math.floor(Number(e.target.value)||1))} style={{display:'block',width:'100%',boxSizing:'border-box',marginTop:8,background:'#080d13',border:'1px solid #344153',borderRadius:8,padding:13,color:'#fff',fontSize:18}}/>
-          <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>{[100,250,500,1000].map(v=><button key={v} className="btn btn-ghost btn-sm" onClick={()=>setBet(v)}>{v.toLocaleString()}</button>)}<button className="btn btn-ghost btn-sm" onClick={()=>setBet(Math.max(10,Math.min(10000,Math.floor(wallet.balance))))}>MAX</button></div>
-          <div style={{display:'flex',justifyContent:'space-between',marginTop:22,marginBottom:8}}><b>Win chance</b><b style={{color:gold}}>{(chance/100).toFixed(0)}%</b></div>
-          <input aria-label="Win chance" type="range" min="100" max="9000" step="100" value={chance} onChange={e=>setChance(Number(e.target.value))} style={{width:'100%',accentColor:gold}}/>
-          <div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'#9aa7b7'}}><span>1% · Higher payout</span><span>90% · Lower payout</span></div>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,marginTop:22}}><div style={{background:'#0a1018',borderRadius:9,padding:13}}><div style={{fontSize:11,color:'#9aa7b7'}}>PAYOUT MULTIPLIER</div><b style={{fontSize:24,color:gold}}>{multiplier.toFixed(2)}x</b></div><div style={{background:'#0a1018',borderRadius:9,padding:13}}><div style={{fontSize:11,color:'#9aa7b7'}}>POSSIBLE TOTAL PAYOUT</div><b style={{fontSize:24}}>{payout.toLocaleString('en-US')} pts</b></div></div>
-          <button className="btn btn-gold" disabled={busy||bet<10||bet>10000||bet>wallet.balance} onClick={play} style={{width:'100%',marginTop:18,padding:15}}>{busy?'PLAYING…':'UPGRADE POINTS'}</button>
-          {message && <div role="status" style={{marginTop:14,padding:13,borderRadius:8,background:message.error?'#351d20':'#152b25',color:message.error?'#ffb6b6':'#9be4b9'}}>{message.error || (message.result.won?'SUCCESS — +'+message.result.net.toLocaleString('en-US')+' points net!':'NOT THIS TIME — '+message.result.bet.toLocaleString('en-US')+' points lost.')}{message.result && <div style={{fontSize:12,marginTop:5}}>Server result: {message.result.chance.toFixed(0)}% chance · {message.result.multiplier.toFixed(2)}x · payout {message.result.payout.toLocaleString('en-US')} pts</div>}</div>}
-        </div>
-        <div style={{...panel,fontSize:12,color:'#aab5c3',lineHeight:1.6}}><b style={{color:'#fff'}}>Play responsibly.</b> Minimum bet 10 points, maximum bet 10,000 points, maximum win chance 90%, and a cooldown between plays. Each wager is final. By playing, you agree to a 5% house edge. Points have no cash value and cannot be withdrawn.</div>
-        <div style={panel}><h3 style={{marginTop:0}}>Recent plays</h3>{!history.length?<p style={{color:'#9aa7b7'}}>Your completed plays will appear here.</p>:history.map(x=><div key={x.playId} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'10px 0',borderTop:'1px solid #273241',fontSize:13}}><span>{x.won?'Won':'Lost'} · {x.chance}% · {new Date(x.createdAt).toLocaleString()}</span><b style={{color:x.net>=0?'#9be4b9':'#ff9999'}}>{x.net>=0?'+':''}{x.net.toLocaleString('en-US')} pts</b></div>)}</div>
-      </div>}
-    </div>
-  </section>;
-}
 
 function App() {
   const [user, setUser] = useState(null);
@@ -4896,7 +4847,6 @@ function App() {
         <ul className="navlinks">
           <li><button onClick={()=>go('packs')}>{t(lang,'b_eyebrow')}</button></li>
           <li><button onClick={()=>go('subs')}>{t(lang,'nav_subs')}</button></li>
-          <li><button className={page==='upgrader'?'active':''} onClick={()=>setPage('upgrader')}>Gold Upgrader</button></li>
           <li><button onClick={()=>go('sell')}>{t(lang,'nav_sell')}</button></li>
           <li><button className={page==='dash'?'active':''} onClick={()=>goWallet('wallet')}>{t(lang,'nav_dash')}</button></li>
           {isAdmin && <li><button className={page==='admin'?'active':''} onClick={()=>setPage('admin')}>{t(lang,'nav_admin')}</button></li>}
@@ -4910,9 +4860,9 @@ function App() {
                 : (<button className="btn btn-ghost btn-sm" onClick={signIn}>{t(lang,'signin')}</button>)}
           <button className="menubtn" aria-label="Menu" onClick={()=>setMenuOpen(o=>!o)}>☰</button>
         </div>
-      </div>{menuOpen && (<div className="mobilemenu"><button onClick={()=>{setPage('buy');setMenuOpen(false);}}>{t(lang,'cu_buy')}</button><button onClick={()=>{go('packs');setMenuOpen(false);}}>{t(lang,'b_eyebrow')}</button><button onClick={()=>{go('subs');setMenuOpen(false);}}>{t(lang,'nav_subs')}</button><button onClick={()=>{setPage('upgrader');setMenuOpen(false);}}>Gold Upgrader</button><button onClick={()=>{go('sell');setMenuOpen(false);}}>{t(lang,'nav_sell')}</button><button onClick={()=>{goWallet('wallet');setMenuOpen(false);}}>{t(lang,'nav_dash')}</button>{isAdmin && <button onClick={()=>{setPage('admin');setMenuOpen(false);}}>{t(lang,'nav_admin')}</button>}<button onClick={()=>{(user ? auth.signOut() : signIn());setMenuOpen(false);}}>{user ? t(lang,'signout') : t(lang,'signin')}</button></div>)}</header>
+      </div>{menuOpen && (<div className="mobilemenu"><button onClick={()=>{setPage('buy');setMenuOpen(false);}}>{t(lang,'cu_buy')}</button><button onClick={()=>{go('packs');setMenuOpen(false);}}>{t(lang,'b_eyebrow')}</button><button onClick={()=>{go('subs');setMenuOpen(false);}}>{t(lang,'nav_subs')}</button><button onClick={()=>{go('sell');setMenuOpen(false);}}>{t(lang,'nav_sell')}</button><button onClick={()=>{goWallet('wallet');setMenuOpen(false);}}>{t(lang,'nav_dash')}</button>{isAdmin && <button onClick={()=>{setPage('admin');setMenuOpen(false);}}>{t(lang,'nav_admin')}</button>}<button onClick={()=>{(user ? auth.signOut() : signIn());setMenuOpen(false);}}>{user ? t(lang,'signout') : t(lang,'signin')}</button></div>)}</header>
 
-      {page === 'upgrader' ? (<GoldUpgrader user={user} wallet={pts.wallet} signIn={signIn} />) : page === 'home' ? (
+      {page === 'home' ? (
         <main>
           <div className="hero">
             <img className="herobg" src="img/hero.jpg" alt="" />
