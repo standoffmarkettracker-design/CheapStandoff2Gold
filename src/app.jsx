@@ -4778,7 +4778,7 @@ function FlashBanner({ flashSale, onShop }) {
 
 function GoldUpgrader({ user, wallet, signIn }) {
   const [bet,setBet] = useState(100), [chance,setChance] = useState(5000), [busy,setBusy] = useState(false), [message,setMessage] = useState(null), [history,setHistory] = useState([]);
-  const multiplier = 0.93 / (chance / 10000), payout = Math.floor(bet * multiplier), gold = '#f3c65b';
+  const multiplier = 0.95 / (chance / 10000), payout = Math.floor(bet * multiplier), gold = '#f3c65b';
   useEffect(() => {
     if (!user) { setHistory([]); return; }
     const ref = db.ref('points/' + user.uid + '/upgraderHistory');
@@ -4788,6 +4788,7 @@ function GoldUpgrader({ user, wallet, signIn }) {
   const play = async () => {
     if (!user) { signIn(); return; }
     if (busy) return;
+    if (!window.confirm('Before you play: this game has a 5% house edge. Your wager can be lost, and each play is final. Points have no cash value and cannot be withdrawn. Do you agree to continue?')) return;
     if (!Number.isSafeInteger(Number(bet)) || bet<10 || bet>10000) { setMessage({error:'Bet must be between 10 and 10,000 points.'}); return; }
     setBusy(true); setMessage(null);
     try {
@@ -4803,10 +4804,10 @@ function GoldUpgrader({ user, wallet, signIn }) {
   const panel={background:'#111720',border:'1px solid #273241',borderRadius:14,padding:20};
   return <section style={{minHeight:'70vh',padding:'48px 0 70px',background:'#0a0f16',color:'#f4f6fa'}}>
     <div className="wrap" style={{maxWidth:760}}>
-      <div style={{textAlign:'center',marginBottom:28}}><div style={{color:gold,fontSize:12,fontWeight:800,letterSpacing:'.18em'}}>POINTS ARCADE</div><h1 style={{fontSize:'clamp(32px,6vw,48px)',margin:'10px 0'}}>GOLD <span style={{color:gold}}>UPGRADER</span></h1><p style={{color:'#aab5c3'}}>Risk points for a chance to win more. Every result is generated securely on our server.</p></div>
+      <div style={{textAlign:'center',marginBottom:28}}><div style={{color:gold,fontSize:12,fontWeight:800,letterSpacing:'.18em'}}>POINTS ARCADE</div><h1 style={{fontSize:'clamp(32px,6vw,48px)',margin:'10px 0'}}>GOLD <span style={{color:"#ffffff"}}>UPGRADER</span></h1><p style={{color:'#aab5c3'}}>Risk points for a chance to win more. Every result is generated securely on our server.</p></div>
       {!user ? <div style={{...panel,textAlign:'center'}}><h2>Sign in to play</h2><p>Your points wallet is linked to your account.</p><button className="btn btn-gold" onClick={signIn}>Sign in</button></div> :
       <div style={{display:'grid',gap:16}}>
-        <div style={{...panel,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap'}}><div><div style={{fontSize:12,color:'#aab5c3'}}>AVAILABLE POINTS</div><div style={{fontSize:30,fontWeight:800,color:gold}}>{Math.floor(wallet.balance).toLocaleString('en-US')} pts</div></div><div><div style={{fontSize:12,color:'#aab5c3'}}>HOUSE EDGE</div><b>7%</b></div></div>
+        <div style={{...panel,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap'}}><div><div style={{fontSize:12,color:'#aab5c3'}}>AVAILABLE POINTS</div><div style={{fontSize:30,fontWeight:800,color:gold}}>{Math.floor(wallet.balance).toLocaleString('en-US')} pts</div></div></div>
         <div style={panel}>
           <label>Bet amount</label><input type="number" min="10" max="10000" step="1" value={bet} onChange={e=>setBet(Math.floor(Number(e.target.value)||1))} style={{display:'block',width:'100%',boxSizing:'border-box',marginTop:8,background:'#080d13',border:'1px solid #344153',borderRadius:8,padding:13,color:'#fff',fontSize:18}}/>
           <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>{[100,250,500,1000].map(v=><button key={v} className="btn btn-ghost btn-sm" onClick={()=>setBet(v)}>{v.toLocaleString()}</button>)}<button className="btn btn-ghost btn-sm" onClick={()=>setBet(Math.max(10,Math.min(10000,Math.floor(wallet.balance))))}>MAX</button></div>
