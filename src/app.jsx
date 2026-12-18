@@ -1,3 +1,4 @@
+// Gold Upgrader navigation and interface included in this build.
 const { useState, useEffect, useRef } = React;
 
 // Firebase config (replaced at deploy with live project config)
