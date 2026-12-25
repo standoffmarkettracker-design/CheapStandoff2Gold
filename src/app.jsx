@@ -2665,6 +2665,15 @@ function Dashboard({ user, signIn, lifetimeGold, go, lang }) {
   );
 }
 
+// Each new Firebase verification link cancels the one before it, and accounts are shared
+// with the Market Tracker. So only send a link at sign-up or when someone taps Resend.
+function authErrText(e) {
+  const c = e && e.code;
+  if (c === 'auth/too-many-requests') return 'Too many attempts. Wait about 15 minutes, then try once more.';
+  if (c === 'auth/network-request-failed') return 'Network error. Check your connection and try again.';
+  return (e && e.message) || 'Something went wrong. Please try again.';
+}
+
 function AuthPanel({ onClose }) {
   const [mode, setMode] = useState('login'); // login | signup
   const [email, setEmail] = useState('');
@@ -2673,6 +2682,14 @@ function AuthPanel({ onClose }) {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [showResend, setShowResend] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   const handleSignUp = () => {
     setError(null);
@@ -2690,7 +2707,7 @@ function AuthPanel({ onClose }) {
             db.ref('users/' + uid + '/joined').set(Date.now())
           ]).catch(() => {});
         }))
-      .then(() => { track('signup'); window.firebase.auth().signOut(); setBusy(false); setSuccess('Account created! Check your email (and spam folder) to verify, then sign in.'); })
+      .then(() => { track('signup'); window.firebase.auth().signOut(); setBusy(false); setShowResend(true); setCooldown(60); setSuccess('Account created! Open the email we sent (check spam too), tap the link, then tap "Complete verification" on the page that opens. After that, sign in here.'); })
       .catch(e => {
         setBusy(false);
         if (e.code === 'auth/email-already-in-use') {
@@ -2709,15 +2726,32 @@ function AuthPanel({ onClose }) {
       .then(cred => {
         if (!cred.user.emailVerified) {
           track('unverified');
-          cred.user.sendEmailVerification().catch(() => {});
           window.firebase.auth().signOut();
           setBusy(false);
-          setError('Email not verified yet. We sent a new verification link \u2014 check your inbox and spam folder.');
+          setShowResend(true);
+          setError('Email not verified yet. Open the newest verification email (check spam too), tap the link, then tap "Complete verification" on the page that opens.');
           return;
         }
         track('signin'); setBusy(false); setSuccess('Signed in!'); setTimeout(onClose, 700);
       })
-      .catch(e => { setBusy(false); setError(e.message); });
+      .catch(e => { setBusy(false); setError(authErrText(e)); });
+  };
+
+  const handleResend = () => {
+    if (busy || cooldown > 0) return;
+    setError(null); setSuccess(null);
+    if (!email || !password) { setError('Enter your email and password above, then tap Resend.'); return; }
+    setBusy(true);
+    window.firebase.auth().signInWithEmailAndPassword(email, password)
+      .then(cred => {
+        if (cred.user.emailVerified) { setShowResend(false); setSuccess('This email is already verified. Tap Sign in.'); return; }
+        return cred.user.sendEmailVerification().then(() => {
+          setCooldown(60);
+          setSuccess('New link sent. Use the newest email only, older links no longer work.');
+        });
+      })
+      .catch(e => setError(authErrText(e)))
+      .then(() => { window.firebase.auth().signOut(); setBusy(false); });
   };
 
   const handleReset = () => {
@@ -2761,6 +2795,11 @@ function AuthPanel({ onClose }) {
         <button className="btn btn-gold" style={{width:'100%',marginTop:8}} disabled={busy} onClick={mode==='signup'?handleSignUp:handleLogin}>
           {busy ? 'Working\u2026' : (mode === 'signup' ? 'Create account' : 'Sign in')}
         </button>
+        {showResend && (
+          <button type="button" className="btn" style={{width:'100%',marginTop:10}} disabled={busy || cooldown > 0} onClick={handleResend}>
+            {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
+          </button>
+        )}
         <p className="msub" style={{marginTop:14,marginBottom:0}}>Trouble signing in? DM <b style={{color:'var(--gold)'}}>camel5961</b> on Discord.</p>
       </div>
     </div>
