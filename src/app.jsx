@@ -2674,6 +2674,19 @@ function authErrText(e) {
   return (e && e.message) || 'Something went wrong. Please try again.';
 }
 
+// Fills in the name, email and join date on users/{uid} when any are missing, so accounts
+// whose sign-up was interrupted repair themselves the next time the player is signed in.
+function ensureProfile(u) {
+  const ref = db.ref('users/' + u.uid);
+  return ref.once('value').then(snap => {
+    const cur = snap.val() || {}, fix = {};
+    if (!cur.name && u.displayName) fix.name = u.displayName;
+    if (!cur.email && u.email) fix.email = u.email;
+    if (!cur.joined) fix.joined = Date.parse(u.metadata && u.metadata.creationTime) || Date.now();
+    return Promise.all(Object.keys(fix).map(k => ref.child(k).set(fix[k])));
+  }).catch(e => { console.warn('Profile save failed:', e && e.message); });
+}
+
 function AuthPanel({ onClose }) {
   const [mode, setMode] = useState('login'); // login | signup
   const [email, setEmail] = useState('');
@@ -2697,17 +2710,15 @@ function AuthPanel({ onClose }) {
     if (password.length < 6) { setError('Password must be at least 6 characters'); return; }
     setBusy(true);
     window.firebase.auth().createUserWithEmailAndPassword(email, password)
+      // Save the profile BEFORE sending the email. If the email fails, the player
+      // still has a named account and can tap Resend.
       .then(cred => cred.user.updateProfile({ displayName })
-        .then(() => cred.user.sendEmailVerification())
-        .then(() => {
-          const uid = cred.user.uid;
-          return Promise.all([
-            db.ref('users/' + uid + '/name').set(displayName),
-            db.ref('users/' + uid + '/email').set(email),
-            db.ref('users/' + uid + '/joined').set(Date.now())
-          ]).catch(() => {});
-        }))
-      .then(() => { track('signup'); window.firebase.auth().signOut(); setBusy(false); setShowResend(true); setCooldown(60); setSuccess('Account created! Open the email we sent (check spam too), tap the link, then tap "Complete verification" on the page that opens. After that, sign in here.'); })
+        // Never let a slow database hold up the email.
+        .then(() => Promise.race([ensureProfile(cred.user), new Promise(r => setTimeout(r, 5000))]))
+        .then(() => cred.user.sendEmailVerification().then(() => null, e => e || {})))
+      .then(mailErr => { track('signup'); window.firebase.auth().signOut(); setBusy(false);
+        if (mailErr) { setMode('login'); setShowResend(true); setError('Your account was created, but the verification email didn’t send. Wait a few minutes, then tap Resend verification email below.'); return; }
+        setShowResend(true); setCooldown(60); setSuccess('Account created! Open the email we sent (check spam too), tap the link, then tap "Complete verification" on the page that opens. After that, sign in here.'); })
       .catch(e => {
         setBusy(false);
         if (e.code === 'auth/email-already-in-use') {
@@ -4845,6 +4856,7 @@ function App() {
     setUser(vu);
     if (vu) {
       setAuthOpen(false);
+      ensureProfile(vu);
       db.ref('admins/' + vu.uid).once('value', s => setIsAdmin(s.val() === true)).catch(()=>setIsAdmin(false));
       db.ref('users/' + vu.uid).on('value', s => { setLegacyUser(s.val()); setUserTier(activeTier(s.val())); });
       db.ref('users/' + vu.uid + '/lifetimeGold').on('value', s => setLifetimeGold(s.val() || 0));
